@@ -4,29 +4,40 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kalos 100% Tracker — Pokémon X</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f1f5f9;
+      /* Design system */
+      --bg: #f6f7fb;
       --surface: #ffffff;
-      --surface-soft: #f8fafc;
-      --border: #cbd5e1;
-      --text: #0f172a;
-      --muted: #475569;
-      --primary: #0284c7;
-      --primary-dark: #0369a1;
-      --success: #16a34a;
-      --success-bg: #dcfce7;
-      --success-border: #86efac;
-      --success-text: #166534;
+      --surface-soft: #fbfcfe;
+      --border: #e6e8ef;
+      --border-strong: #d7dbe6;
+      --text: #111827;
+      --muted: #667085;
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --success: #22a06a;
+      --success-bg: #eaf8f1;
+      --success-border: #bfe7d1;
+      --success-text: #1f7a57;
       --warn: #d97706;
-      --warn-bg: #fef3c7;
-      --warn-border: #fcd34d;
-      --warn-text: #92400e;
-      --pending-bg: #e2e8f0;
-      --pending-text: #334155;
-      --info-bg: #e0f2fe;
-      --info-text: #0369a1;
-      --x-badge: #1d4ed8;
+      --warn-bg: #fff7e6;
+      --warn-border: #f3d9a6;
+      --warn-text: #9a6700;
+      --pending-bg: #eef1f6;
+      --pending-text: #475467;
+      --info-bg: #eef2ff;
+      --info-text: #4f46e5;
+      --x-badge: #4f46e5;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --shadow-sm: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+      --shadow-md: 0 8px 24px rgba(16,24,40,.08);
+      --shadow-lg: 0 16px 40px rgba(16,24,40,.12);
     }
     * { box-sizing: border-box; }
     html, body {
@@ -34,7 +45,11 @@
       padding: 0;
       max-width: 100%;
       overflow-x: hidden;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      letter-spacing: -0.01em;
       background: var(--bg);
       color: var(--text);
     }
@@ -44,14 +59,14 @@
       padding: 14px;
     }
     header.topbar {
-      background: color-mix(in srgb, var(--surface) 92%, transparent);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 14px;
-      margin-bottom: 12px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      backdrop-filter: blur(14px) saturate(120%);
+      -webkit-backdrop-filter: blur(14px) saturate(120%);
+      border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
       position: sticky;
       top: 8px;
       z-index: 40;
@@ -87,10 +102,10 @@
     }
     select, input[type="text"], button {
       font-family: inherit;
-      font-size: 0.92rem;
-      border-radius: 10px;
+      font-size: 0.9rem;
+      border-radius: 12px;
       border: 1px solid var(--border);
-      padding: 10px 12px;
+      padding: 10px 14px;
       min-height: 44px;
       background: var(--surface);
       color: var(--text);
@@ -105,9 +120,10 @@
     button.btn-primary {
       background: var(--primary);
       color: #fff;
-      border-color: var(--primary);
+      border-color: transparent;
+      box-shadow: 0 1px 2px rgba(79,70,229,.25);
     }
-    button.btn-primary:hover { background: var(--primary-dark); }
+    button.btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
     button.btn-active {
       background: #0f172a;
       color: #fff;
@@ -186,10 +202,10 @@
       color: #14532d;
     }
     .later-box {
-      background: color-mix(in srgb, var(--warn-bg) 45%, var(--surface));
-      border: 1px solid color-mix(in srgb, var(--warn-border) 45%, var(--border));
-      border-radius: 12px;
-      padding: 10px 12px;
+      background: color-mix(in srgb, var(--warn-bg) 40%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--warn-border) 35%, var(--border));
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
       margin-bottom: 12px;
     }
     .later-title {
@@ -228,16 +244,19 @@
       padding: 6px 0;
     }
     .tab-btn {
-      padding: 9px 14px;
-      border-radius: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: transparent;
+      border: 1px solid transparent;
+      font-weight: 600;
+      color: var(--muted);
     }
+    .tab-btn:hover { background: var(--surface); border-color: var(--border); color: var(--text); }
     .tab-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
     }
     .filter-bar {
       display: flex;
@@ -245,9 +264,10 @@
       gap: 8px;
       margin-bottom: 14px;
       background: var(--surface);
-      padding: 10px 12px;
-      border-radius: 12px;
+      padding: 10px;
+      border-radius: var(--radius-md);
       border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
     }
     .filter-bar input[type="text"] {
       flex: 1 1 220px;
@@ -262,14 +282,16 @@
       min-width: 0;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
+      border-radius: var(--radius-lg);
+      padding: 16px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+      transition: transform .15s ease, box-shadow .15s ease;
     }
+    .route-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
     .route-card.done {
       background: var(--surface);
       border-color: color-mix(in srgb, var(--success-border) 45%, var(--border));
@@ -545,14 +567,15 @@
     .modal-backdrop.open { display: flex; }
     .modal-card {
       background: var(--surface);
-      border-radius: 16px;
+      border-radius: 22px;
+      border: 1px solid var(--border);
       width: 100%;
-      max-width: 680px;
+      max-width: 720px;
       max-height: 88vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 20px 35px rgba(15, 23, 42, 0.25);
+      box-shadow: var(--shadow-lg);
     }
     .modal-head {
       padding: 14px 16px;
@@ -753,12 +776,17 @@
 
   /* Dark mode (fondos/superficies/texto; la paleta solo afecta acentos) */
   body.theme-dark {
-    --bg:#0f172a; --surface:#1e293b; --surface-soft:#243247; --border:#334155;
-    --text:#f8fafc; --muted:#94a3b8;
-    --success-bg:#14532d; --success-border:#166534; --success-text:#86efac;
-    --warn-bg:#422006; --warn-border:#854d0e; --warn-text:#fcd34d;
-    --pending-bg:#334155; --pending-text:#e2e8f0;
-    --info-bg:#0c4a6e; --info-text:#bae6fd;
+    --bg:#0f1115; --surface:#171a21; --surface-soft:#1d2230; --border:#2a3040; --border-strong:#3a4257;
+    --text:#f3f4f6; --muted:#a7b0c0;
+    --primary:#818cf8; --primary-dark:#6366f1;
+    --success-bg:#13261d; --success-border:#245a42; --success-text:#7dd9ae;
+    --warn-bg:#2a2112; --warn-border:#6a5322; --warn-text:#f3cf7a;
+    --pending-bg:#232836; --pending-text:#d4d9e3;
+    --info-bg:#1d2340; --info-text:#b8c4ff;
+    --x-badge:#6366f1;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.25);
+    --shadow-md: 0 10px 28px rgba(0,0,0,.28);
+    --shadow-lg: 0 18px 44px rgba(0,0,0,.35);
     color: var(--text); background: var(--bg);
   }
   body.theme-dark .sync-panel { background:#1e293b; border-color:#334155; }
@@ -767,12 +795,17 @@
 
   /* Ultra oscuro */
   body.theme-ultra {
-    --bg:#000000; --surface:#0a0a0a; --surface-soft:#111111; --border:#262626;
-    --text:#f8fafc; --muted:#a3a3a3;
-    --success-bg:#052e16; --success-border:#166534; --success-text:#86efac;
-    --warn-bg:#2a1600; --warn-border:#854d0e; --warn-text:#fcd34d;
-    --pending-bg:#262626; --pending-text:#e5e5e5;
-    --info-bg:#082f49; --info-text:#bae6fd;
+    --bg:#050607; --surface:#0d0f14; --surface-soft:#141821; --border:#232834; --border-strong:#343b4a;
+    --text:#f5f7fa; --muted:#a1a9b8;
+    --primary:#8b93ff; --primary-dark:#7078f2;
+    --success-bg:#0f2119; --success-border:#1f513b; --success-text:#7dd9ae;
+    --warn-bg:#241d10; --warn-border:#5e4a1f; --warn-text:#f3cf7a;
+    --pending-bg:#1c212c; --pending-text:#d8dde7;
+    --info-bg:#161d35; --info-text:#c0caff;
+    --x-badge:#7078f2;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.35);
+    --shadow-md: 0 10px 28px rgba(0,0,0,.4);
+    --shadow-lg: 0 18px 44px rgba(0,0,0,.5);
     color: var(--text); background: var(--bg);
   }
   body.theme-ultra .sync-panel { background:#0a0a0a; border-color:#262626; }
@@ -781,7 +814,7 @@
   /* Aplicación de acento (solo paleta) */
   button.btn-primary { background: var(--pal-bg) !important; color: var(--pal-ink) !important; border-color: var(--pal-border) !important; }
   button.btn-primary:hover { background: var(--pal-border) !important; }
-  .tab-btn.active { background: var(--pal-bg) !important; color: var(--pal-ink) !important; border-color: var(--pal-border) !important; }
+  .tab-btn.active { background: var(--pal-bg) !important; color: var(--pal-ink) !important; border-color: var(--pal-border) !important; box-shadow: var(--shadow-sm); }
   .progress-fill { background: var(--pal-border) !important; filter: saturate(1.15) brightness(0.88); }
   input[type="checkbox"] { accent-color: var(--pal-border); }
   .check-item.checked { border-color: var(--pal-border); }
