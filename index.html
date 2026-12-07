@@ -1874,7 +1874,6 @@
           // Acepta payload del Gist { state: {...} } o estado plano
           const src = (imported.state && typeof imported.state === 'object' && (imported.version || imported.exportedAt))
             ? imported.state : imported;
-          }
           const allowedKeys = ['kalosStarter','kantoStarter','gen6Only','badges','itemsDone','speciesCaught','livingDex','zonesVisited','zonesLater','tmsDone','megasDone'];
           const next = {};
           allowedKeys.forEach(key => {
