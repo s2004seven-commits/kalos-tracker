@@ -99,6 +99,16 @@
       color: #fff;
       border-color: #0f172a;
     }
+    button.btn-warn-soft {
+      background: #fff7ed;
+      color: #9a3412;
+      border-color: #fdba74;
+    }
+    button.btn-warn-soft.armed {
+      background: #dc2626;
+      color: #fff;
+      border-color: #dc2626;
+    }
     button.btn-danger {
       color: #b91c1c;
       border-color: #fecaca;
@@ -594,6 +604,11 @@
       .card-actions { grid-template-columns: 1fr; }
       .stats-grid { grid-template-columns: 1fr 1fr; }
       .title-row h1 { font-size: 1.05rem; }
+      .tabs-bar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+      .tab-btn { flex: 0 0 auto; white-space: nowrap; }
+      .pc-slots { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .pc-slot { min-height: 44px; min-width: 44px; padding: 4px; }
+      .pc-slot img { width: 34px; height: 34px; }
     }
 
     .hidden { display: none !important; }
@@ -1055,7 +1070,7 @@
         </div>
         <div style="display:flex;gap:6px;">
           <button id="btnToggleLaterModal" type="button">📌 Más tarde</button>
-          <button id="btnCompleteAllModal" type="button" class="btn-primary">✔ Marcar toda la zona</button>
+          <button id="btnCompleteAllModal" type="button" class="btn-warn-soft" data-armed="0">Marcar toda la zona</button>
         </div>
       </div>
     </div>
@@ -1791,6 +1806,7 @@
 
     function openLocationModal(locId, options = {}) {
       currentModalLocId = locId;
+      resetCompleteAllButton();
       const loc = LOCATIONS.find(l => l.id === locId);
       if (!loc) return;
       const modal = document.getElementById('locModal');
@@ -2192,9 +2208,28 @@
       renderLight({ refreshModalId: currentModalLocId, preserveScroll: true });
     };
 
+    let completeAllArmedTimer = null;
+    function resetCompleteAllButton() {
+      const btn = document.getElementById('btnCompleteAllModal');
+      if (!btn) return;
+      btn.dataset.armed = '0';
+      btn.classList.remove('armed');
+      btn.textContent = 'Marcar toda la zona';
+      clearTimeout(completeAllArmedTimer);
+    }
     document.getElementById('btnCompleteAllModal').onclick = () => {
+      const btn = document.getElementById('btnCompleteAllModal');
       const loc = LOCATIONS.find(l => l.id === currentModalLocId);
-      if (!loc) return;
+      if (!loc || !btn) return;
+      if (btn.dataset.armed !== '1') {
+        btn.dataset.armed = '1';
+        btn.classList.add('armed');
+        btn.textContent = '¿Seguro? Toca de nuevo';
+        clearTimeout(completeAllArmedTimer);
+        completeAllArmedTimer = setTimeout(resetCompleteAllButton, 3000);
+        return;
+      }
+      clearTimeout(completeAllArmedTimer);
       const vItems = getVisibleItems(loc);
       const vMons = getVisibleMons(loc);
       if (vItems.length === 0 && vMons.length === 0) {
@@ -2209,7 +2244,8 @@
       saveState();
       renderAll();
       openLocationModal(loc.id);
-      showToast(`✔ ${loc.name} completada al 100%`);
+      resetCompleteAllButton();
+      showToast('Zona completada al 100%: ' + loc.name);
     };
 
     document.getElementById('btnExport').onclick = () => {
