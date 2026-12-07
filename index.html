@@ -301,10 +301,9 @@
     }
     .route-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
     .route-card.done {
-      background: var(--surface);
-      border-color: color-mix(in srgb, var(--success-border) 45%, var(--border));
-      border-left: 5px solid var(--success);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      background: color-mix(in srgb, var(--success-bg) 18%, var(--surface));
+      border-color: color-mix(in srgb, var(--success-border) 55%, var(--border));
+      box-shadow: var(--shadow-sm);
     }
     .route-head {
       display: flex;
@@ -343,6 +342,7 @@
       color: var(--success-text);
       border: 1px solid var(--success-border);
     }
+    .status-pill.done::before { content: "✓ "; font-weight: 800; }
     .status-pill.later {
       background: var(--warn-bg);
       color: var(--warn-text);
@@ -1124,7 +1124,7 @@
       <button class="tab-btn" data-tab="tms">4. MTs (100), MOs y Megapiedras X (<span id="tabTmsCount">131</span>)</button>
       <button class="tab-btn" data-tab="pending">5. Pendientes (<span id="tabPendingCount">0</span>)</button>
       <button class="tab-btn" data-tab="breeding">6. Calculadora de Crianza</button>
-      <button class="tab-btn" data-tab="team">8. Mi Equipo Actual</button>
+      <button class="tab-btn" data-tab="team">7. Mi Equipo Actual</button>
     </nav>
 
     <div class="workspace-main">
@@ -2075,25 +2075,8 @@
         }
       }
 
-      if (vItems.length > 0) {
-        html += `<div><strong>Objetos, MTs, MOs y Megapiedras (${doneItemsCount}/${vItems.length})</strong></div>`;
-        if (visibleItems.length === 0) {
-          html += `<div class="empty-note">${hideCompletedInModal ? 'No hay objetos pendientes en esta zona.' : 'Sin objetos visibles.'}</div>`;
-        } else {
-          html += visibleItems.map(it => {
-            const checked = isItemDone(it);
-            return `
-              <label class="check-item ${checked ? 'checked' : ''}">
-                <input type="checkbox" data-item-id="${it.id}" ${checked ? 'checked' : ''} />
-                <span class="item-text">${it.text}</span>
-              </label>
-            `;
-          }).join('');
-        }
-      }
-
       if (vMons.length > 0) {
-        html += `<div><strong>Pokémon de esta zona (${doneMonsCount}/${vMons.length}) — se sincronizan en todas las rutas</strong></div>`;
+        html += `<div><strong>Pokémon de esta zona (${doneMonsCount}/${vMons.length})</strong><div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">Se sincronizan en todas las rutas.</div></div>`;
         if (visibleMons.length === 0) {
           html += `<div class="empty-note">${hideCompletedInModal ? 'No hay Pokémon pendientes en esta zona.' : 'Sin Pokémon visibles.'}</div>`;
         } else {
@@ -2108,6 +2091,23 @@
                   <div class="item-text"><strong>${m.name}</strong> ${extra > 0 ? `<span style="font-size:0.75rem;color:var(--primary);">(también en +${extra} rutas)</span>` : ''}</div>
                   <div style="font-size:0.8rem;color:var(--muted);">${m.method}</div>
                 </div>
+              </label>
+            `;
+          }).join('');
+        }
+      }
+
+      if (vItems.length > 0) {
+        html += `<div><strong>Objetos, MTs, MOs y Megapiedras (${doneItemsCount}/${vItems.length})</strong></div>`;
+        if (visibleItems.length === 0) {
+          html += `<div class="empty-note">${hideCompletedInModal ? 'No hay objetos pendientes en esta zona.' : 'Sin objetos visibles.'}</div>`;
+        } else {
+          html += visibleItems.map(it => {
+            const checked = isItemDone(it);
+            return `
+              <label class="check-item ${checked ? 'checked' : ''}">
+                <input type="checkbox" data-item-id="${it.id}" ${checked ? 'checked' : ''} />
+                <span class="item-text">${it.text}</span>
               </label>
             `;
           }).join('');
