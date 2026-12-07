@@ -1087,12 +1087,12 @@
       if (saveBtn) saveBtn.addEventListener("click", async () => {
         saveSyncConfig({ gistId: (idEl && idEl.value || "").trim(), token: (tokEl && tokEl.value || "").trim() });
         updateSyncStatusIdle();
-        if (syncConfigured()) { await pullFromGist(); renderAll(); }
+        if (syncConfigured()) { await pullFromGist(); normalizeTmSync(); saveState({ skipTouch: true }); renderAll(); }
       });
       const nowBtn = document.getElementById("syncNowBtn");
       if (nowBtn) nowBtn.addEventListener("click", async () => { if (!syncConfigured()) { alert("Primero configura el Gist ID y el Token."); return; } await pushToGist({ force: true }); });
       const pullBtn = document.getElementById("syncPullBtn");
-      if (pullBtn) pullBtn.addEventListener("click", async () => { if (!syncConfigured()) { alert("Primero configura el Gist ID y el Token."); return; } if (!confirm("Esto reemplazará tu progreso local con el del Gist. ¿Continuar?")) return; const res = await pullFromGist({ forceRemote: true }); if (!res || !res.error) renderAll(); });
+      if (pullBtn) pullBtn.addEventListener("click", async () => { if (!syncConfigured()) { alert("Primero configura el Gist ID y el Token."); return; } if (!confirm("Esto reemplazará tu progreso local con el del Gist. ¿Continuar?")) return; const res = await pullFromGist({ forceRemote: true }); if (!res || !res.error) { normalizeTmSync(); saveState({ skipTouch: true }); renderAll(); } });
       const clearBtn = document.getElementById("syncClearCfgBtn");
       if (clearBtn) clearBtn.addEventListener("click", () => { if (!confirm("¿Quitar la configuración de sync de este dispositivo? (no borra el Gist ni tu progreso local)")) return; saveSyncConfig({ gistId: "", token: "" }); if (idEl) idEl.value = ""; if (tokEl) tokEl.value = ""; updateSyncStatusIdle(); });
       window.addEventListener("online", () => { updateSyncStatusIdle(); if (syncConfigured() && (_syncPending || _lastSyncError)) scheduleGistPush(500); });
@@ -1114,6 +1114,82 @@
       el.classList.add('show');
       clearTimeout(el._t);
       el._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    // --- Sincronización TM/MO/Megapiedra (ruta <-> pestaña MTs) ---
+    function getTmCodeFromText(text) {
+      const m = String(text || '').match(/^(MT\d+|MO\d+)\b/i);
+      return m ? m[1].toUpperCase() : null;
+    }
+    function getMegaStoneFromText(text) {
+      const t = String(text || '').trim().toLowerCase();
+      for (const [stone] of MEGASTONES_X) {
+        if (t.startsWith(String(stone).toLowerCase())) return stone;
+      }
+      return null;
+    }
+    function getLinkedTmKeyForItem(item) {
+      const code = getTmCodeFromText(item && item.text);
+      if (code) return { kind: 'tm', code };
+      const stone = getMegaStoneFromText(item && item.text);
+      if (stone) return { kind: 'mega', stone };
+      return null;
+    }
+    function isItemDone(item) {
+      if (!item) return false;
+      const link = getLinkedTmKeyForItem(item);
+      if (link && link.kind === 'tm') return !!state.tmsDone[link.code] || !!state.itemsDone[item.id];
+      if (link && link.kind === 'mega') return !!state.megasDone[link.stone] || !!state.itemsDone[item.id];
+      return !!state.itemsDone[item.id];
+    }
+    function setItemDone(item, checked) {
+      if (!item) return;
+      state.itemsDone[item.id] = !!checked;
+      const link = getLinkedTmKeyForItem(item);
+      if (link && link.kind === 'tm') state.tmsDone[link.code] = !!checked;
+      if (link && link.kind === 'mega') state.megasDone[link.stone] = !!checked;
+    }
+    function syncTmToRouteItems(code, checked) {
+      code = String(code || '').toUpperCase();
+      state.tmsDone[code] = !!checked;
+      for (const loc of LOCATIONS) {
+        for (const it of (loc.items || [])) {
+          if (getTmCodeFromText(it.text) === code) state.itemsDone[it.id] = !!checked;
+        }
+      }
+    }
+    function syncMegaToRouteItems(stone, checked) {
+      state.megasDone[stone] = !!checked;
+      for (const loc of LOCATIONS) {
+        for (const it of (loc.items || [])) {
+          if (getMegaStoneFromText(it.text) === stone) state.itemsDone[it.id] = !!checked;
+        }
+      }
+    }
+    function findItemById(itemId) {
+      for (const loc of LOCATIONS) {
+        for (const it of (loc.items || [])) {
+          if (it.id === itemId) return it;
+        }
+      }
+      return null;
+    }
+    function normalizeTmSync() {
+      // Unifica estado: si está marcado en ruta o en pestaña MTs, se marca en ambos.
+      for (const loc of LOCATIONS) {
+        for (const it of (loc.items || [])) {
+          const code = getTmCodeFromText(it.text);
+          if (code) {
+            const done = !!state.tmsDone[code] || !!state.itemsDone[it.id];
+            if (done) { state.tmsDone[code] = true; state.itemsDone[it.id] = true; }
+          }
+          const stone = getMegaStoneFromText(it.text);
+          if (stone) {
+            const done = !!state.megasDone[stone] || !!state.itemsDone[it.id];
+            if (done) { state.megasDone[stone] = true; state.itemsDone[it.id] = true; }
+          }
+        }
+      }
     }
 
     function getVisibleItems(loc) {
@@ -1141,7 +1217,7 @@
         return { doneCount: done ? 1 : 0, totalCount: 1, isComplete: done, isEmpty: true };
       }
       let doneCount = 0;
-      vItems.forEach(it => { if (state.itemsDone[it.id]) doneCount++; });
+      vItems.forEach(it => { if (isItemDone(it)) doneCount++; });
       vMons.forEach(m => { if (state.speciesCaught[m.id]) doneCount++; });
       const isComplete = doneCount === total;
       return { doneCount, totalCount: total, isComplete, isEmpty: false };
@@ -1378,9 +1454,9 @@
       const body = document.getElementById('modalBody');
       const prevScroll = (options && options.preserveScroll) ? body.scrollTop : 0;
 
-      const visibleItems = hideCompletedInModal ? vItems.filter(it => !state.itemsDone[it.id]) : vItems;
+      const visibleItems = hideCompletedInModal ? vItems.filter(it => !isItemDone(it)) : vItems;
       const visibleMons = hideCompletedInModal ? vMons.filter(m => !state.speciesCaught[m.id]) : vMons;
-      const doneItemsCount = vItems.filter(it => !!state.itemsDone[it.id]).length;
+      const doneItemsCount = vItems.filter(it => isItemDone(it)).length;
       const doneMonsCount = vMons.filter(m => !!state.speciesCaught[m.id]).length;
 
       let html = '';
@@ -1416,7 +1492,7 @@
           html += `<div class="empty-note">${hideCompletedInModal ? 'No hay objetos pendientes en esta zona.' : 'Sin objetos visibles.'}</div>`;
         } else {
           html += visibleItems.map(it => {
-            const checked = !!state.itemsDone[it.id];
+            const checked = isItemDone(it);
             return `
               <label class="check-item ${checked ? 'checked' : ''}">
                 <input type="checkbox" data-item-id="${it.id}" ${checked ? 'checked' : ''} />
@@ -1462,7 +1538,8 @@
 
       body.querySelectorAll('[data-item-id]').forEach(chk => {
         chk.onchange = () => {
-          state.itemsDone[chk.dataset.itemId] = chk.checked;
+          const itemObj = findItemById(chk.dataset.itemId) || { id: chk.dataset.itemId, text: '' };
+          setItemDone(itemObj, chk.checked);
           saveState();
           renderLight({ refreshModalId: loc.id, preserveScroll: true });
         };
@@ -1587,23 +1664,29 @@
       const typeF = document.getElementById('tmTypeFilter').value;
 
       const allEntries = [
-        ...TMS_HMS.map(([code, move, loc]) => ({
-          key: code,
-          kind: code.startsWith('MO') ? 'hm' : 'tm',
-          badge: code,
-          title: move,
-          sub: loc,
-          done: !!state.tmsDone[code]
-        })),
-        ...MEGASTONES_X.map(([stone, loc]) => ({
-          key: 'MEGA_' + stone,
-          kind: 'mega',
-          badge: 'MEGA',
-          title: stone,
-          sub: loc,
-          done: !!state.megasDone[stone],
-          rawName: stone
-        }))
+        ...TMS_HMS.map(([code, move, loc]) => {
+          const routeDone = LOCATIONS.some(l => (l.items || []).some(it => getTmCodeFromText(it.text) === code && !!state.itemsDone[it.id]));
+          return {
+            key: code,
+            kind: code.startsWith('MO') ? 'hm' : 'tm',
+            badge: code,
+            title: move,
+            sub: loc,
+            done: !!state.tmsDone[code] || routeDone
+          };
+        }),
+        ...MEGASTONES_X.map(([stone, loc]) => {
+          const routeDone = LOCATIONS.some(l => (l.items || []).some(it => getMegaStoneFromText(it.text) === stone && !!state.itemsDone[it.id]));
+          return {
+            key: 'MEGA_' + stone,
+            kind: 'mega',
+            badge: 'MEGA',
+            title: stone,
+            sub: loc,
+            done: !!state.megasDone[stone] || routeDone,
+            rawName: stone
+          };
+        })
       ];
 
       const filtered = allEntries.filter(e => {
@@ -1635,9 +1718,11 @@
           const kind = card.dataset.tmKind;
           const key = card.dataset.tmKey;
           if (kind === 'mega') {
-            state.megasDone[key] = !state.megasDone[key];
+            const next = !state.megasDone[key];
+            syncMegaToRouteItems(key, next);
           } else {
-            state.tmsDone[key] = !state.tmsDone[key];
+            const next = !state.tmsDone[key];
+            syncTmToRouteItems(key, next);
           }
           saveState();
           renderLight();
@@ -1658,7 +1743,7 @@
       LOCATIONS.forEach(loc => {
         const vItems = getVisibleItems(loc);
         const vMons = getVisibleMons(loc);
-        const pendingItems = vItems.filter(it => !state.itemsDone[it.id]);
+        const pendingItems = vItems.filter(it => !isItemDone(it));
         const pendingMons = vMons.filter(m => !state.speciesCaught[m.id]);
 
         let showItems = (typeF === 'all' || typeF === 'items') ? pendingItems : [];
@@ -1726,7 +1811,8 @@
       });
       container.querySelectorAll('[data-pending-item]').forEach(chk => {
         chk.onchange = () => {
-          state.itemsDone[chk.dataset.pendingItem] = chk.checked;
+          const itemObj = findItemById(chk.dataset.pendingItem) || { id: chk.dataset.pendingItem, text: '' };
+          setItemDone(itemObj, chk.checked);
           saveState();
           renderLight();
         };
@@ -1834,7 +1920,7 @@
       if (vItems.length === 0 && vMons.length === 0) {
         state.zonesVisited[loc.id] = true;
       }
-      vItems.forEach(it => { state.itemsDone[it.id] = true; });
+      vItems.forEach(it => { setItemDone(it, true); });
       vMons.forEach(m => {
         state.speciesCaught[m.id] = true;
         state.livingDex[m.id] = true;
@@ -1887,6 +1973,7 @@
           objKeys.forEach(k => { if (k in next && (typeof next[k] !== 'object' || next[k] === null || Array.isArray(next[k]))) delete next[k]; });
 
           state = Object.assign(state, next);
+          normalizeTmSync();
           saveState();
           renderAll();
           showToast('Progreso importado correctamente');
@@ -1924,12 +2011,13 @@
     };
 
     loadState();
+    normalizeTmSync();
     renderAll();
     initSyncUI();
     (async () => {
       if (syncConfigured()) {
         const res = await pullFromGist();
-        if (res && !res.error && !res.skipped) renderAll();
+        if (res && !res.error && !res.skipped) { normalizeTmSync(); saveState({ skipTouch: true }); renderAll(); }
       } else {
         updateSyncStatusIdle();
       }
