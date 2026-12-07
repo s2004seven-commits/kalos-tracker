@@ -711,7 +711,7 @@
 
     /* ===== PC / Desktop layout improvements ===== */
     @media (min-width: 981px) {
-      .app-wrap { max-width: 1520px; padding: 18px 20px; }
+      .app-wrap { max-width: 1680px; padding: 18px 20px; }
       header.topbar { padding: 16px 20px; position: static; }
       .title-row h1 { font-size: 1.45rem; }
       .sync-status { display: inline-block !important; max-width: 320px; }
@@ -741,19 +741,49 @@
       #optionsPanel .sync-actions { margin-top: 0; margin-left: auto; align-items: flex-end; }
       .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
       .stat-card { padding: 14px 16px; }
-      .tabs-bar { top: 8px; padding: 8px 2px; gap: 6px; }
-      .tab-btn { padding: 10px 16px; font-size: 0.86rem; }
-      .filter-bar { padding: 12px 14px; gap: 10px; align-items: center; }
-      .filter-bar input[type="text"] { min-width: 280px; }
-      .routes-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+
+      /* Sidebar workspace */
+      .workspace { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; align-items: start; }
+      .workspace-main { min-width: 0; }
+      .tabs-bar {
+        position: sticky;
+        top: 12px;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        overflow-x: visible;
+        overflow-y: auto;
+        gap: 6px;
+        padding: 10px;
+        margin-bottom: 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-sm);
+        backdrop-filter: none;
+      }
+      .tab-btn {
+        width: 100%;
+        justify-content: flex-start;
+        text-align: left;
+        padding: 11px 12px;
+        font-size: 0.84rem;
+        white-space: normal;
+        line-height: 1.3;
+        border-radius: 12px;
+      }
+      .filter-bar { padding: 12px 14px; gap: 10px; align-items: center; position: sticky; top: 12px; z-index: 15; }
+      .filter-bar input[type="text"] { min-width: 260px; }
+      .routes-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
       .route-card { padding: 16px 16px 14px; }
       .dex-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
       .tm-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
       .modal-card { max-width: 860px; }
     }
-    @media (min-width: 1280px) {
+    @media (min-width: 1400px) {
+      .routes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1700px) {
       .routes-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .stats-grid .stat-card:last-child { min-width: 0; }
     }
     /* --- Sync --- */
     .sync-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-left:4px; }
@@ -1086,7 +1116,8 @@
       </div>
 
 
-    <nav class="tabs-bar">
+    <div class="workspace">
+    <nav class="tabs-bar" aria-label="Secciones">
       <button class="tab-btn active" data-tab="routes">1. Rutas y Zonas (<span id="tabZonesCount">56</span>)</button>
       <button class="tab-btn" data-tab="dex">2. Pokédex y Living Dex (<span id="tabDexCount">457</span>)</button>
       <button class="tab-btn" data-tab="boxes">3. Guía Visual Cajas PC (5×6)</button>
@@ -1096,6 +1127,7 @@
       <button class="tab-btn" data-tab="team">8. Mi Equipo Actual</button>
     </nav>
 
+    <div class="workspace-main">
     <section id="panel-routes">
       <div class="filter-bar">
         <input type="text" id="routeSearch" aria-label="Buscar en rutas y zonas" placeholder="Buscar ruta, ciudad, Pokémon, MT, Megapiedra u objeto..." />
@@ -1230,6 +1262,8 @@
         </div>
       </div>
     </section>
+    </div><!-- /workspace-main -->
+    </div><!-- /workspace -->
   </div>
 
   <div class="modal-backdrop" id="locModal">
