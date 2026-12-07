@@ -740,6 +740,38 @@
     .map-point { width:16px; height:16px; }
     .map-tooltip { font-size:0.68rem; }
   }
+  /* Team builder */
+  .team-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px; }
+  .team-head { margin-bottom:14px; }
+  .team-slots { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:12px; }
+  @media (min-width: 700px) { .team-slots { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+  @media (min-width: 1100px) { .team-slots { grid-template-columns: repeat(6, minmax(0,1fr)); } }
+  .team-slot {
+    background:var(--surface-soft); border:1px solid var(--border); border-radius:14px; padding:14px; min-height:170px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; position:relative;
+  }
+  .team-slot.filled { border-color: var(--pal-border); }
+  .team-slot-empty {
+    width:62px; height:62px; border-radius:999px; border:3px solid var(--border); position:relative; background:linear-gradient(#ef4444 0 48%, #fff 48% 52%, #fff 52% 100%);
+    opacity:.45;
+  }
+  .team-slot-empty::after { content:''; position:absolute; left:50%; top:50%; width:16px; height:16px; transform:translate(-50%,-50%); border-radius:999px; background:#fff; border:3px solid var(--border); }
+  .team-sprite { width:72px; height:72px; object-fit:contain; image-rendering: pixelated; }
+  .team-name { font-weight:800; font-size:0.9rem; color:var(--text); }
+  .team-types { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+  .type-badge { font-size:0.68rem; padding:3px 8px; border-radius:999px; font-weight:700; color:#0f172a; background:#e2e8f0; border:1px solid rgba(0,0,0,.08); }
+  .team-slot-actions { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-top:4px; }
+  .team-slot-actions button { padding:6px 10px; font-size:0.75rem; }
+  .team-weaknesses { margin-top:16px; background:var(--surface-soft); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .team-weak-title { font-weight:800; margin-bottom:10px; }
+  .weak-grid { display:flex; flex-wrap:wrap; gap:8px; }
+  .weak-chip { display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface); font-size:0.8rem; }
+  .weak-count { background:var(--pal-bg); color:var(--pal-ink); border:1px solid var(--pal-border); border-radius:999px; padding:1px 7px; font-weight:800; font-size:0.72rem; }
+  .team-picker-list { max-height:50vh; overflow:auto; display:grid; gap:6px; }
+  .team-pick-item { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:var(--surface-soft); color:var(--text); cursor:pointer; }
+  .team-pick-item:hover { border-color: var(--pal-border); }
+  .team-pick-item img { width:40px; height:40px; object-fit:contain; image-rendering:pixelated; }
+  .team-pick-meta { font-size:0.74rem; color:var(--muted); }
   </style>
 </head>
 <body>
@@ -852,6 +884,7 @@
       <button class="tab-btn" data-tab="pending">5. Pendientes (<span id="tabPendingCount">0</span>)</button>
       <button class="tab-btn" data-tab="breeding">6. Calculadora de Crianza</button>
       <button class="tab-btn" data-tab="map">7. Mapa de Kalos</button>
+      <button class="tab-btn" data-tab="team">8. Mi Equipo Actual</button>
     </nav>
 
     <section id="panel-routes">
@@ -990,6 +1023,24 @@
         <div class="map-note">Si la imagen no carga, verifica que <code>kalos-map.png</code> esté en la misma carpeta que este <code>index.html</code>.</div>
       </div>
     </section>
+
+    <section id="panel-team" class="hidden">
+      <div class="team-card">
+        <div class="team-head">
+          <div>
+            <h2 style="margin:0;font-size:1.1rem;">Mi Equipo Actual</h2>
+            <p style="margin:4px 0 0;color:var(--muted);font-size:0.84rem;">Arma tu equipo de 6 y revisa sus debilidades de tipo.</p>
+          </div>
+        </div>
+
+        <div class="team-slots" id="teamSlots"></div>
+
+        <div class="team-weaknesses" id="teamWeaknesses">
+          <div class="team-weak-title">Debilidades del equipo</div>
+          <div class="muted" style="font-size:0.85rem;">Agrega al menos un Pokémon para ver debilidades.</div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <div class="modal-backdrop" id="locModal">
@@ -1021,6 +1072,18 @@
   <div class="toast" id="toast"></div>
 
   
+  <!-- Team picker modal -->
+  <div id="teamPickerBackdrop" class="theme-modal-backdrop" aria-hidden="true">
+    <div class="theme-modal" role="dialog" aria-modal="true" aria-label="Elegir Pokémon">
+      <div class="theme-modal-header">
+        <h3>Elegir Pokémon</h3>
+        <button id="teamPickerCloseBtn" type="button" class="theme-close">Cerrar</button>
+      </div>
+      <input id="teamPickerSearch" type="text" placeholder="Buscar por nombre o número..." style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-soft);color:var(--text);margin-bottom:10px;" />
+      <div id="teamPickerList" class="team-picker-list"></div>
+    </div>
+  </div>
+
   <!-- Theme modal -->
   <div id="themeBackdrop" class="theme-modal-backdrop" aria-hidden="true">
     <div class="theme-modal" role="dialog" aria-modal="true" aria-label="Tema y colores">
@@ -1108,7 +1171,8 @@
       megasDone: {},
       themeMode: 'light',
       palette: 'blue',
-      ultraDark: false
+      ultraDark: false,
+      team: [null, null, null, null, null, null]
     };
 
     let currentModalLocId = null;
@@ -2112,7 +2176,7 @@
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         activeTab = btn.dataset.tab;
-        ['routes', 'dex', 'boxes', 'tms', 'pending', 'breeding', 'map'].forEach(p => {
+        ['routes', 'dex', 'boxes', 'tms', 'pending', 'breeding', 'map', 'team'].forEach(p => {
           const panel = document.getElementById('panel-' + p);
           if (panel) panel.classList.toggle('hidden', p !== activeTab);
         });
@@ -2124,6 +2188,7 @@
         if (activeTab === 'routes') renderRoutes();
         if (activeTab === 'breeding') renderBreedingUI();
         if (activeTab === 'map') renderKalosMap();
+        if (activeTab === 'team') renderTeam();
       };
     });
 
@@ -2212,7 +2277,7 @@
           // Acepta payload del Gist { state: {...} } o estado plano
           const src = (imported.state && typeof imported.state === 'object' && (imported.version || imported.exportedAt))
             ? imported.state : imported;
-          const allowedKeys = ['kalosStarter','kantoStarter','gen6Only','badges','itemsDone','speciesCaught','livingDex','zonesVisited','zonesLater','tmsDone','megasDone','themeMode','palette','ultraDark'];
+          const allowedKeys = ['kalosStarter','kantoStarter','gen6Only','badges','itemsDone','speciesCaught','livingDex','zonesVisited','zonesLater','tmsDone','megasDone','themeMode','palette','ultraDark','team'];
           const next = {};
           allowedKeys.forEach(key => {
             if (Object.prototype.hasOwnProperty.call(src, key)) next[key] = src[key];
@@ -2224,6 +2289,10 @@
           boolKeys.forEach(k => { if (k in next && typeof next[k] !== 'boolean') delete next[k]; });
           strKeys.forEach(k => { if (k in next && typeof next[k] !== 'string') delete next[k]; });
           objKeys.forEach(k => { if (k in next && (typeof next[k] !== 'object' || next[k] === null || Array.isArray(next[k]))) delete next[k]; });
+          if ('team' in next) {
+            if (!Array.isArray(next.team)) { delete next.team; }
+            else { next.team = Array.from({length:6}, (_,i) => { const v = next.team[i]; return (typeof v === 'number' && Number.isFinite(v)) ? v : null; }); }
+          }
 
           state = Object.assign(state, next);
           normalizeTmSync();
@@ -2249,7 +2318,8 @@
           zonesVisited: {}, zonesLater: {}, tmsDone: {}, megasDone: {},
           themeMode: state.themeMode || 'light',
           palette: state.palette || 'blue',
-          ultraDark: !!state.ultraDark
+          ultraDark: !!state.ultraDark,
+          team: [null, null, null, null, null, null]
         };
         saveState();
         btn.dataset.armed = '0';
@@ -2266,6 +2336,213 @@
         }, 3500);
       }
     };
+
+    // ==================== TEAM BUILDER ====================
+    const POKEMON_TYPES = {"650":["Planta"],"651":["Planta"],"652":["Planta","Lucha"],"653":["Fuego"],"654":["Fuego"],"655":["Fuego","Psíquico"],"656":["Agua"],"657":["Agua"],"658":["Agua","Siniestro"],"659":["Normal"],"660":["Normal","Tierra"],"661":["Normal","Volador"],"662":["Fuego","Volador"],"663":["Fuego","Volador"],"664":["Bicho"],"665":["Bicho"],"666":["Bicho","Volador"],"16":["Normal","Volador"],"17":["Normal","Volador"],"18":["Normal","Volador"],"263":["Normal"],"264":["Normal"],"10":["Bicho"],"11":["Bicho"],"12":["Bicho","Volador"],"13":["Bicho","Veneno"],"14":["Bicho","Veneno"],"15":["Bicho","Veneno"],"511":["Planta"],"512":["Planta"],"513":["Fuego"],"514":["Fuego"],"515":["Agua"],"516":["Agua"],"172":["Eléctrico"],"25":["Eléctrico"],"26":["Eléctrico"],"399":["Normal"],"400":["Normal","Agua"],"206":["Normal"],"298":["Normal","Hada"],"183":["Agua","Hada"],"184":["Agua","Hada"],"412":["Bicho"],"413":["Bicho","Planta"],"414":["Bicho","Volador"],"283":["Bicho","Agua"],"284":["Bicho","Volador"],"129":["Agua"],"130":["Agua","Volador"],"341":["Agua"],"342":["Agua","Siniestro"],"118":["Agua"],"119":["Agua"],"318":["Agua","Siniestro"],"319":["Agua","Siniestro"],"667":["Fuego","Normal"],"668":["Fuego","Normal"],"54":["Agua"],"55":["Agua"],"83":["Normal","Volador"],"447":["Lucha"],"448":["Lucha","Acero"],"280":["Psíquico","Hada"],"281":["Psíquico","Hada"],"282":["Psíquico","Hada"],"475":["Psíquico","Lucha"],"669":["Hada"],"670":["Hada"],"671":["Hada"],"406":["Planta","Veneno"],"315":["Planta","Veneno"],"407":["Planta","Veneno"],"165":["Bicho","Volador"],"166":["Bicho","Volador"],"415":["Bicho","Volador"],"416":["Bicho","Volador"],"300":["Normal"],"301":["Normal"],"1":["Planta","Veneno"],"2":["Planta","Veneno"],"3":["Planta","Veneno"],"4":["Fuego"],"5":["Fuego"],"6":["Fuego","Volador"],"7":["Agua"],"8":["Agua"],"9":["Agua"],"672":["Planta"],"673":["Planta"],"674":["Lucha"],"675":["Lucha","Siniestro"],"676":["Normal"],"84":["Normal","Volador"],"85":["Normal","Volador"],"311":["Eléctrico"],"312":["Eléctrico"],"316":["Veneno"],"317":["Veneno"],"559":["Siniestro","Lucha"],"560":["Siniestro","Lucha"],"63":["Psíquico"],"64":["Psíquico"],"65":["Psíquico"],"43":["Planta","Veneno"],"44":["Planta","Veneno"],"45":["Planta","Veneno"],"182":["Planta"],"161":["Normal"],"162":["Normal"],"290":["Bicho","Tierra"],"291":["Bicho","Volador"],"292":["Bicho","Fantasma"],"677":["Psíquico"],"678":["Psíquico"],"352":["Normal"],"679":["Acero","Fantasma"],"680":["Acero","Fantasma"],"681":["Acero","Fantasma"],"474":["Normal"],"544":["Bicho","Veneno"],"545":["Bicho","Veneno"],"531":["Normal"],"235":["Normal"],"453":["Veneno","Lucha"],"454":["Veneno","Lucha"],"580":["Agua","Volador"],"581":["Agua","Volador"],"682":["Hada"],"683":["Hada"],"684":["Hada"],"685":["Hada"],"313":["Bicho"],"314":["Bicho"],"187":["Planta","Volador"],"188":["Planta","Volador"],"189":["Planta","Volador"],"446":["Normal"],"143":["Normal"],"293":["Normal"],"294":["Normal"],"295":["Normal"],"307":["Lucha","Psíquico"],"308":["Lucha","Psíquico"],"41":["Veneno","Volador"],"42":["Veneno","Volador"],"169":["Veneno","Volador"],"610":["Dragón"],"611":["Dragón"],"612":["Dragón"],"425":["Fantasma","Volador"],"426":["Fantasma","Volador"],"619":["Lucha"],"620":["Lucha"],"335":["Normal"],"336":["Veneno"],"325":["Psíquico"],"326":["Psíquico"],"359":["Siniestro"],"686":["Siniestro","Psíquico"],"687":["Siniestro","Psíquico"],"337":["Roca","Psíquico"],"338":["Roca","Psíquico"],"371":["Dragón"],"372":["Dragón"],"373":["Dragón","Volador"],"278":["Agua","Volador"],"279":["Agua","Volador"],"276":["Normal","Volador"],"277":["Normal","Volador"],"688":["Roca","Agua"],"689":["Roca","Agua"],"557":["Bicho","Roca"],"558":["Bicho","Roca"],"72":["Agua","Veneno"],"73":["Agua","Veneno"],"320":["Agua"],"321":["Agua"],"370":["Agua"],"690":["Veneno","Agua"],"691":["Veneno","Dragón"],"692":["Agua"],"693":["Agua"],"120":["Agua"],"121":["Agua","Psíquico"],"90":["Agua"],"91":["Agua","Hielo"],"211":["Agua","Veneno"],"116":["Agua"],"117":["Agua"],"230":["Agua","Dragón"],"369":["Agua","Roca"],"204":["Bicho"],"552":["Tierra","Siniestro"],"553":["Tierra","Siniestro"],"694":["Eléctrico","Normal"],"695":["Eléctrico","Normal"],"449":["Tierra"],"450":["Tierra"],"111":["Tierra","Roca"],"112":["Tierra","Roca"],"464":["Tierra","Roca"],"95":["Roca","Tierra"],"208":["Acero","Tierra"],"527":["Psíquico","Volador"],"528":["Psíquico","Volador"],"67":["Lucha"],"66":["Lucha"],"68":["Lucha"],"104":["Tierra"],"105":["Tierra"],"115":["Normal"],"303":["Acero","Hada"],"696":["Roca","Dragón"],"697":["Roca","Dragón"],"698":["Roca","Hielo"],"699":["Roca","Hielo"],"142":["Roca","Volador"],"597":["Planta","Acero"],"598":["Planta","Acero"],"209":["Hada"],"210":["Hada"],"309":["Eléctrico"],"310":["Eléctrico"],"228":["Siniestro","Fuego"],"229":["Siniestro","Fuego"],"133":["Normal"],"134":["Agua"],"135":["Eléctrico"],"136":["Fuego"],"196":["Psíquico"],"197":["Siniestro"],"470":["Planta"],"471":["Hielo"],"700":["Hada"],"587":["Eléctrico","Volador"],"193":["Bicho","Volador"],"469":["Bicho","Volador"],"299":["Roca"],"476":["Roca","Acero"],"622":["Tierra","Fantasma"],"623":["Tierra","Fantasma"],"561":["Psíquico","Volador"],"701":["Lucha","Volador"],"29":["Veneno"],"30":["Veneno"],"31":["Veneno","Tierra"],"32":["Veneno"],"33":["Veneno"],"34":["Veneno","Tierra"],"396":["Normal","Volador"],"397":["Normal","Volador"],"398":["Normal","Volador"],"434":["Veneno","Siniestro"],"435":["Veneno","Siniestro"],"296":["Lucha"],"297":["Lucha"],"538":["Lucha"],"539":["Lucha"],"702":["Eléctrico","Hada"],"433":["Psíquico"],"358":["Psíquico"],"439":["Psíquico","Hada"],"122":["Psíquico","Hada"],"577":["Psíquico"],"578":["Psíquico"],"579":["Psíquico"],"360":["Psíquico"],"202":["Psíquico"],"524":["Roca"],"525":["Roca"],"526":["Roca"],"302":["Siniestro","Fantasma"],"703":["Roca","Hada"],"128":["Normal"],"241":["Normal"],"179":["Eléctrico"],"180":["Eléctrico"],"181":["Eléctrico"],"127":["Bicho"],"214":["Bicho","Lucha"],"417":["Eléctrico"],"79":["Agua","Psíquico"],"80":["Agua","Psíquico"],"199":["Agua","Psíquico"],"102":["Planta","Psíquico"],"103":["Planta","Psíquico"],"441":["Normal","Volador"],"458":["Agua","Volador"],"226":["Agua","Volador"],"366":["Agua"],"367":["Agua"],"368":["Agua"],"223":["Agua"],"224":["Agua"],"222":["Agua","Roca"],"170":["Agua","Eléctrico"],"171":["Agua","Eléctrico"],"594":["Agua"],"131":["Agua","Hielo"],"144":["Hielo","Volador"],"145":["Eléctrico","Volador"],"146":["Fuego","Volador"],"50":["Tierra"],"51":["Tierra"],"328":["Tierra"],"329":["Tierra","Dragón"],"330":["Tierra","Dragón"],"443":["Dragón","Tierra"],"444":["Dragón","Tierra"],"445":["Dragón","Tierra"],"74":["Roca","Tierra"],"75":["Roca","Tierra"],"76":["Roca","Tierra"],"218":["Fuego"],"219":["Fuego","Roca"],"213":["Bicho","Roca"],"69":["Planta","Veneno"],"70":["Planta","Veneno"],"71":["Planta","Veneno"],"23":["Veneno"],"24":["Veneno"],"618":["Tierra","Eléctrico"],"194":["Agua","Tierra"],"195":["Agua","Tierra"],"704":["Dragón"],"705":["Dragón"],"706":["Dragón"],"588":["Bicho"],"589":["Bicho","Acero"],"616":["Bicho"],"617":["Bicho"],"451":["Veneno","Bicho"],"452":["Veneno","Siniestro"],"455":["Planta"],"92":["Fantasma","Veneno"],"93":["Fantasma","Veneno"],"94":["Fantasma","Veneno"],"60":["Agua"],"61":["Agua"],"62":["Agua","Lucha"],"186":["Agua"],"339":["Agua","Tierra"],"340":["Agua","Tierra"],"509":["Siniestro"],"510":["Siniestro"],"261":["Siniestro"],"262":["Siniestro"],"504":["Normal"],"505":["Normal"],"624":["Siniestro","Acero"],"625":["Siniestro","Acero"],"707":["Acero","Hada"],"198":["Siniestro","Volador"],"430":["Siniestro","Volador"],"590":["Planta","Veneno"],"591":["Planta","Veneno"],"270":["Agua","Planta"],"271":["Agua","Planta"],"272":["Agua","Planta"],"418":["Agua"],"419":["Agua"],"550":["Agua"],"708":["Fantasma","Planta"],"709":["Fantasma","Planta"],"710":["Fantasma","Planta"],"711":["Fantasma","Planta"],"607":["Fantasma","Fuego"],"608":["Fantasma","Fuego"],"609":["Fantasma","Fuego"],"479":["Eléctrico","Fantasma"],"81":["Eléctrico","Acero"],"82":["Eléctrico","Acero"],"462":["Eléctrico","Acero"],"100":["Eléctrico"],"101":["Eléctrico"],"568":["Veneno"],"569":["Veneno"],"220":["Hielo","Tierra"],"221":["Hielo","Tierra"],"473":["Hielo","Tierra"],"613":["Hielo"],"614":["Hielo"],"238":["Hielo","Psíquico"],"124":["Hielo","Psíquico"],"582":["Hielo"],"583":["Hielo"],"584":["Hielo"],"459":["Planta","Hielo"],"460":["Planta","Hielo"],"225":["Hielo","Volador"],"215":["Siniestro","Hielo"],"461":["Siniestro","Hielo"],"532":["Lucha"],"533":["Lucha"],"534":["Lucha"],"324":["Fuego"],"27":["Tierra"],"28":["Tierra"],"304":["Acero","Roca"],"305":["Acero","Roca"],"306":["Acero","Roca"],"246":["Roca","Tierra"],"247":["Roca","Tierra"],"248":["Roca","Siniestro"],"631":["Fuego"],"632":["Bicho","Acero"],"167":["Bicho","Veneno"],"168":["Bicho","Veneno"],"21":["Normal","Volador"],"22":["Normal","Volador"],"615":["Hielo"],"712":["Hielo"],"713":["Hielo"],"227":["Acero","Volador"],"714":["Volador","Dragón"],"715":["Volador","Dragón"],"207":["Tierra","Volador"],"472":["Tierra","Volador"],"163":["Normal","Volador"],"164":["Normal","Volador"],"174":["Normal","Hada"],"39":["Normal","Hada"],"40":["Normal","Hada"],"353":["Fantasma"],"354":["Fantasma"],"570":["Siniestro"],"571":["Siniestro"],"574":["Psíquico"],"575":["Psíquico"],"576":["Psíquico"],"438":["Roca"],"185":["Roca"],"327":["Normal"],"216":["Normal"],"217":["Normal"],"108":["Normal"],"463":["Normal"],"123":["Bicho","Volador"],"212":["Bicho","Acero"],"132":["Normal"],"333":["Normal","Volador"],"334":["Dragón","Volador"],"621":["Dragón"],"633":["Siniestro","Dragón"],"634":["Siniestro","Dragón"],"635":["Siniestro","Dragón"],"147":["Dragón"],"148":["Dragón"],"149":["Dragón","Volador"],"716":["Hada"],"717":["Siniestro","Volador"],"718":["Dragón","Tierra"],"150":["Psíquico"],"719":["Roca","Hada"],"720":["Psíquico","Fantasma"],"721":["Fuego","Agua"]};
+
+    // Tabla de efectividad: TYPE_CHART[attacking][defending] = multiplier
+    const TYPE_CHART = {
+      'Normal':   { 'Roca':0.5,'Fantasma':0,'Acero':0.5 },
+      'Fuego':    { 'Fuego':0.5,'Agua':0.5,'Planta':2,'Hielo':2,'Bicho':2,'Roca':0.5,'Dragón':0.5,'Acero':2 },
+      'Agua':     { 'Fuego':2,'Agua':0.5,'Planta':0.5,'Tierra':2,'Roca':2,'Dragón':0.5 },
+      'Eléctrico':{ 'Agua':2,'Eléctrico':0.5,'Planta':0.5,'Tierra':0,'Volador':2,'Dragón':0.5 },
+      'Planta':   { 'Fuego':0.5,'Agua':2,'Planta':0.5,'Veneno':0.5,'Tierra':2,'Volador':0.5,'Bicho':0.5,'Roca':2,'Dragón':0.5,'Acero':0.5 },
+      'Hielo':    { 'Fuego':0.5,'Agua':0.5,'Planta':2,'Hielo':0.5,'Tierra':2,'Volador':2,'Dragón':2,'Acero':0.5 },
+      'Lucha':    { 'Normal':2,'Hielo':2,'Veneno':0.5,'Volador':0.5,'Psíquico':0.5,'Bicho':0.5,'Roca':2,'Fantasma':0,'Siniestro':2,'Acero':2,'Hada':0.5 },
+      'Veneno':   { 'Planta':2,'Veneno':0.5,'Tierra':0.5,'Roca':0.5,'Fantasma':0.5,'Acero':0,'Hada':2 },
+      'Tierra':   { 'Fuego':2,'Eléctrico':2,'Planta':0.5,'Veneno':2,'Volador':0,'Bicho':0.5,'Roca':2,'Acero':2 },
+      'Volador':  { 'Eléctrico':0.5,'Planta':2,'Lucha':2,'Bicho':2,'Roca':0.5,'Acero':0.5 },
+      'Psíquico': { 'Lucha':2,'Veneno':2,'Psíquico':0.5,'Siniestro':0,'Acero':0.5 },
+      'Bicho':    { 'Fuego':0.5,'Planta':2,'Lucha':0.5,'Veneno':0.5,'Volador':0.5,'Psíquico':2,'Fantasma':0.5,'Siniestro':2,'Acero':0.5,'Hada':0.5 },
+      'Roca':     { 'Fuego':2,'Hielo':2,'Lucha':0.5,'Tierra':0.5,'Volador':2,'Bicho':2,'Acero':0.5 },
+      'Fantasma': { 'Normal':0,'Psíquico':2,'Fantasma':2,'Siniestro':0.5 },
+      'Dragón':   { 'Dragón':2,'Acero':0.5,'Hada':0 },
+      'Siniestro':{ 'Lucha':0.5,'Psíquico':2,'Fantasma':2,'Siniestro':0.5,'Hada':0.5 },
+      'Acero':    { 'Fuego':0.5,'Agua':0.5,'Eléctrico':0.5,'Hielo':2,'Roca':2,'Acero':0.5,'Hada':2 },
+      'Hada':     { 'Fuego':0.5,'Lucha':2,'Veneno':0.5,'Dragón':2,'Siniestro':2,'Acero':0.5 }
+    };
+    const ALL_TYPES = Object.keys(TYPE_CHART);
+
+    const TYPE_COLORS = {
+      'Normal':'#d4d4d8','Fuego':'#fdba74','Agua':'#93c5fd','Eléctrico':'#fde68a','Planta':'#86efac','Hielo':'#a5f3fc','Lucha':'#fca5a5','Veneno':'#d8b4fe','Tierra':'#fcd34d','Volador':'#c4b5fd','Psíquico':'#f9a8d4','Bicho':'#bef264','Roca':'#d6d3d1','Fantasma':'#c4b5fd','Dragón':'#a5b4fc','Siniestro':'#a8a29e','Acero':'#cbd5e1','Hada':'#fbcfe8'
+    };
+
+    function normalizeTeam() {
+      if (!Array.isArray(state.team)) state.team = [null, null, null, null, null, null];
+      state.team = Array.from({length:6}, (_,i) => {
+        const v = state.team[i];
+        return (typeof v === 'number' && Number.isFinite(v)) ? v : null;
+      });
+    }
+
+    function getPokemonById(id) {
+      return POKEDEX.find(p => Number(p.id) === Number(id)) || null;
+    }
+
+    function getPokemonTypes(id) {
+      return POKEMON_TYPES[String(id)] || POKEMON_TYPES[Number(id)] || [];
+    }
+
+    function getWeaknessesForTypes(defTypes) {
+      const res = {};
+      ALL_TYPES.forEach(atk => {
+        let mult = 1;
+        defTypes.forEach(def => {
+          const row = TYPE_CHART[atk] || {};
+          const m = (def in row) ? row[def] : 1;
+          mult *= m;
+        });
+        if (mult > 1) res[atk] = mult;
+      });
+      return res;
+    }
+
+    let _teamPickerSlot = null;
+
+    function renderTeam() {
+      normalizeTeam();
+      const slotsEl = document.getElementById('teamSlots');
+      const weakEl = document.getElementById('teamWeaknesses');
+      if (!slotsEl) return;
+
+      slotsEl.innerHTML = state.team.map((pokeId, idx) => {
+        const p = pokeId ? getPokemonById(pokeId) : null;
+        if (!p) {
+          return `
+            <div class="team-slot">
+              <div class="team-slot-empty" aria-hidden="true"></div>
+              <div class="team-name" style="color:var(--muted);">Ranura ${idx + 1}</div>
+              <div class="team-slot-actions">
+                <button type="button" class="btn-primary" data-team-add="${idx}">Añadir Pokémon</button>
+              </div>
+            </div>`;
+        }
+        const types = getPokemonTypes(p.id);
+        const typeBadges = types.map(t => `<span class="type-badge" style="background:${TYPE_COLORS[t] || '#e2e8f0'}">${t}</span>`).join('');
+        return `
+          <div class="team-slot filled">
+            <img class="team-sprite" src="${spriteUrl(p.id)}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src=fallbackSprite(${p.id});" />
+            <div class="team-name">${p.name}</div>
+            <div style="font-size:0.72rem;color:var(--muted);">#${p.id}</div>
+            <div class="team-types">${typeBadges || '<span class="team-pick-meta">Tipo no definido</span>'}</div>
+            <div class="team-slot-actions">
+              <button type="button" data-team-add="${idx}">Cambiar</button>
+              <button type="button" class="btn-danger" data-team-remove="${idx}">Quitar</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      slotsEl.querySelectorAll('[data-team-add]').forEach(btn => {
+        btn.onclick = () => openTeamPicker(Number(btn.dataset.teamAdd));
+      });
+      slotsEl.querySelectorAll('[data-team-remove]').forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.teamRemove);
+          state.team[i] = null;
+          saveState();
+          renderTeam();
+        };
+      });
+
+      renderTeamWeaknesses();
+    }
+
+    function renderTeamWeaknesses() {
+      const weakEl = document.getElementById('teamWeaknesses');
+      if (!weakEl) return;
+      normalizeTeam();
+      const members = state.team.map(getPokemonById).filter(Boolean);
+      if (members.length === 0) {
+        weakEl.innerHTML = `<div class="team-weak-title">Debilidades del equipo</div><div class="muted" style="font-size:0.85rem;">Agrega al menos un Pokémon para ver debilidades.</div>`;
+        return;
+      }
+
+      const counts = {};
+      members.forEach(p => {
+        const types = getPokemonTypes(p.id);
+        if (!types.length) return;
+        const weak = getWeaknessesForTypes(types);
+        Object.keys(weak).forEach(t => { counts[t] = (counts[t] || 0) + 1; });
+      });
+
+      const entries = Object.entries(counts).sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'));
+      if (entries.length === 0) {
+        weakEl.innerHTML = `<div class="team-weak-title">Debilidades del equipo</div><div class="muted" style="font-size:0.85rem;">Ningún tipo afecta con debilidad a los miembros actuales (según tabla estática).</div>`;
+        return;
+      }
+
+      weakEl.innerHTML = `
+        <div class="team-weak-title">Debilidades del equipo</div>
+        <div class="weak-grid">
+          ${entries.map(([type, count]) => `
+            <span class="weak-chip">
+              <span class="type-badge" style="background:${TYPE_COLORS[type] || '#e2e8f0'}">${type}</span>
+              <span>Débil a ${type}</span>
+              <span class="weak-count">${count}</span>
+            </span>`).join('')}
+        </div>
+        <div class="breed-note" style="margin-top:10px;">Cuenta cuántos miembros del equipo reciben daño súper eficaz (x2/x4) de ese tipo.</div>`;
+    }
+
+    function openTeamPicker(slotIndex) {
+      _teamPickerSlot = slotIndex;
+      const backdrop = document.getElementById('teamPickerBackdrop');
+      const search = document.getElementById('teamPickerSearch');
+      if (search) search.value = '';
+      renderTeamPickerList('');
+      if (backdrop) { backdrop.classList.add('open'); backdrop.setAttribute('aria-hidden','false'); }
+      if (search) setTimeout(() => search.focus(), 50);
+    }
+
+    function closeTeamPicker() {
+      const backdrop = document.getElementById('teamPickerBackdrop');
+      if (backdrop) { backdrop.classList.remove('open'); backdrop.setAttribute('aria-hidden','true'); }
+      _teamPickerSlot = null;
+    }
+
+    function renderTeamPickerList(query) {
+      const list = document.getElementById('teamPickerList');
+      if (!list) return;
+      const q = String(query || '').trim().toLowerCase();
+      const filtered = POKEDEX.filter(p => {
+        if (!q) return true;
+        return String(p.name).toLowerCase().includes(q) || String(p.id).includes(q) || String(p.kDex || '').toLowerCase().includes(q);
+      }).slice(0, 120);
+
+      list.innerHTML = filtered.map(p => {
+        const types = getPokemonTypes(p.id);
+        const typeText = types.length ? types.join(' / ') : 'Tipo no definido';
+        return `
+          <button type="button" class="team-pick-item" data-pick-id="${p.id}">
+            <img src="${spriteUrl(p.id)}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src=fallbackSprite(${p.id});" />
+            <div style="min-width:0;">
+              <div style="font-weight:700;">${p.name}</div>
+              <div class="team-pick-meta">#${p.id} · ${typeText}</div>
+            </div>
+          </button>`;
+      }).join('') || `<div class="muted" style="padding:8px;">Sin resultados.</div>`;
+
+      list.querySelectorAll('[data-pick-id]').forEach(btn => {
+        btn.onclick = () => {
+          const id = Number(btn.dataset.pickId);
+          if (_teamPickerSlot === null || _teamPickerSlot < 0 || _teamPickerSlot > 5) return;
+          normalizeTeam();
+          state.team[_teamPickerSlot] = id;
+          saveState();
+          closeTeamPicker();
+          renderTeam();
+        };
+      });
+    }
+
+    function initTeamUI() {
+      const close = document.getElementById('teamPickerCloseBtn');
+      const backdrop = document.getElementById('teamPickerBackdrop');
+      const search = document.getElementById('teamPickerSearch');
+      if (close) close.addEventListener('click', closeTeamPicker);
+      if (backdrop) backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeTeamPicker(); });
+      if (search) search.addEventListener('input', (e) => renderTeamPickerList(e.target.value));
+    }
 
     // ==================== KALOS MAP ====================
     // Coordenadas aproximadas (x%, y%) para cada loc.id sobre kalos-map.png.
@@ -2609,14 +2886,16 @@
 
     loadState();
     normalizeTmSync();
+    normalizeTeam();
     applyTheme();
     renderAll();
     initThemeUI();
+    initTeamUI();
     initSyncUI();
     (async () => {
       if (syncConfigured()) {
         const res = await pullFromGist();
-        if (res && !res.error && !res.skipped) { normalizeTmSync(); saveState({ skipTouch: true }); applyTheme(); renderAll(); }
+        if (res && !res.error && !res.skipped) { normalizeTmSync(); normalizeTeam(); saveState({ skipTouch: true }); applyTheme(); renderAll(); }
       } else {
         updateSyncStatusIdle();
       }
