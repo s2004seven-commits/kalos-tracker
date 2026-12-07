@@ -186,8 +186,8 @@
       color: #14532d;
     }
     .later-box {
-      background: var(--warn-bg);
-      border: 1px solid var(--warn-border);
+      background: color-mix(in srgb, var(--warn-bg) 45%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--warn-border) 45%, var(--border));
       border-radius: 12px;
       padding: 10px 12px;
       margin-bottom: 12px;
@@ -271,8 +271,10 @@
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
     .route-card.done {
-      border-color: var(--success-border);
-      background: var(--success-bg);
+      background: var(--surface);
+      border-color: color-mix(in srgb, var(--success-border) 45%, var(--border));
+      border-left: 5px solid var(--success);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
     .route-head {
       display: flex;
@@ -298,12 +300,13 @@
     }
     .status-pill {
       flex-shrink: 0;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
-      background: var(--pending-bg);
+      background: color-mix(in srgb, var(--pending-bg) 85%, var(--surface));
       color: var(--pending-text);
+      border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
     }
     .status-pill.done {
       background: var(--success-bg);
@@ -383,6 +386,17 @@
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
+    .card-actions button:not(.btn-primary):not(.btn-danger):not(.btn-warn-soft) {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+      box-shadow: none;
+    }
+    .card-actions button:not(.btn-primary):not(.btn-danger):not(.btn-warn-soft):hover {
+      background: var(--surface-soft);
+      border-color: var(--border);
+      color: var(--text);
+    }
     .dex-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
@@ -398,8 +412,9 @@
       gap: 10px;
     }
     .dex-card.living {
-      border-color: var(--success-border);
-      background: var(--success-bg);
+      background: var(--surface);
+      border-color: color-mix(in srgb, var(--success-border) 45%, var(--border));
+      border-left: 4px solid var(--success);
     }
     .dex-card img {
       width: 48px;
@@ -475,8 +490,9 @@
     }
     .pc-slot.filled {
       opacity: 1;
-      background: var(--success-bg);
-      border-color: var(--success-border);
+      background: color-mix(in srgb, var(--success-bg) 35%, var(--surface));
+      border-color: color-mix(in srgb, var(--success-border) 55%, var(--border));
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--success-border) 40%, transparent);
     }
     .pc-slot img {
       width: 30px;
@@ -499,8 +515,9 @@
       cursor: pointer;
     }
     .tm-card.done {
-      background: var(--success-bg);
-      border-color: var(--success-border);
+      background: color-mix(in srgb, var(--success-bg) 35%, var(--surface));
+      border-color: color-mix(in srgb, var(--success-border) 55%, var(--border));
+      border-left: 4px solid var(--success);
     }
     .tm-code {
       font-weight: 800;
@@ -571,8 +588,9 @@
       cursor: pointer;
     }
     .check-item.checked {
-      background: var(--success-bg);
-      border-color: var(--success-border);
+      background: color-mix(in srgb, var(--success-bg) 35%, var(--surface));
+      border-color: color-mix(in srgb, var(--success-border) 55%, var(--border));
+      border-left: 4px solid var(--success);
     }
     .check-item input[type="checkbox"] {
       width: 18px;
@@ -627,7 +645,6 @@
       header.topbar { padding: 10px 10px; top: 4px; border-radius: 12px; }
       .title-row h1 { font-size: 1rem; gap: 6px; }
       .sync-status { display:none; }
-      .save-indicator { top: 72px; }
       .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
       .stat-card { padding: 10px; }
       .modal-card { max-height: 92vh; }
@@ -658,27 +675,29 @@
     .sync-status.busy { color:#ca8a04; }
     .save-indicator {
       position: fixed;
-      top: 14px;
-      left: 50%;
+      left: 14px;
+      bottom: 14px;
+      top: auto;
       right: auto;
-      bottom: auto;
-      background: var(--surface, #fff);
-      color: var(--muted, #475569);
-      border: 1px solid var(--border, #cbd5e1);
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      color: var(--muted);
+      border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 0.8rem;
+      padding: 6px 10px;
+      font-size: 0.74rem;
       font-weight: 600;
-      box-shadow: 0 8px 18px rgba(15,23,42,.12);
+      box-shadow: 0 4px 12px rgba(15,23,42,.08);
       opacity: 0;
-      transform: translate(-50%, -8px);
+      transform: translateY(6px);
       transition: opacity .2s ease, transform .2s ease;
       z-index: 1200;
       pointer-events: none;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
     }
     .save-indicator.saved, .save-indicator.saving, .save-indicator.show {
       opacity: 1;
-      transform: translate(-50%, 0);
+      transform: translateY(0);
     }
     .save-indicator.saved { border-color: var(--success-border); }
     .save-indicator.saving { border-color: #fcd34d; }
