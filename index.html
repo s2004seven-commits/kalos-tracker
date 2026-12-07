@@ -1389,54 +1389,208 @@
 
     // -------------------- POKÉMON ESMERALDA (HOENN) - BASE INICIAL --------------------
     const POKEDEX_EMERALD = [
-      {id:252,name:"Treecko"},{id:253,name:"Grovyle"},{id:254,name:"Sceptile"},
-      {id:255,name:"Torchic"},{id:256,name:"Combusken"},{id:257,name:"Blaziken"},
-      {id:258,name:"Mudkip"},{id:259,name:"Marshtomp"},{id:260,name:"Swampert"},
-      {id:261,name:"Poochyena"},{id:262,name:"Mightyena"},{id:263,name:"Zigzagoon"},{id:264,name:"Linoone"},
-      {id:265,name:"Wurmple"},{id:266,name:"Silcoon"},{id:267,name:"Beautifly"},{id:268,name:"Cascoon"},{id:269,name:"Dustox"},
-      {id:270,name:"Lotad"},{id:271,name:"Lombre"},{id:272,name:"Ludicolo"},{id:273,name:"Seedot"},{id:274,name:"Nuzleaf"},{id:275,name:"Shiftry"},
-      {id:276,name:"Taillow"},{id:277,name:"Swellow"},{id:278,name:"Wingull"},{id:279,name:"Pelipper"},
-      {id:280,name:"Ralts"},{id:281,name:"Kirlia"},{id:282,name:"Gardevoir"},{id:283,name:"Surskit"},{id:284,name:"Masquerain"},
-      {id:285,name:"Shroomish"},{id:286,name:"Breloom"},{id:287,name:"Slakoth"},{id:288,name:"Vigoroth"},{id:289,name:"Slaking"},
-      {id:290,name:"Nincada"},{id:291,name:"Ninjask"},{id:292,name:"Shedinja"},{id:293,name:"Whismur"},{id:294,name:"Loudred"},{id:295,name:"Exploud"},
-      {id:296,name:"Makuhita"},{id:297,name:"Hariyama"},{id:298,name:"Azurill"},{id:183,name:"Marill"},{id:184,name:"Azumarill"},
-      {id:299,name:"Nosepass"},{id:300,name:"Skitty"},{id:301,name:"Delcatty"},
-      {id:302,name:"Sableye"},{id:303,name:"Mawile"},{id:304,name:"Aron"},{id:305,name:"Lairon"},{id:306,name:"Aggron"},
-      {id:307,name:"Meditite"},{id:308,name:"Medicham"},{id:309,name:"Electrike"},{id:310,name:"Manectric"},
-      {id:311,name:"Plusle"},{id:312,name:"Minun"},{id:313,name:"Volbeat"},{id:314,name:"Illumise"},
-      {id:315,name:"Roselia"},{id:316,name:"Gulpin"},{id:317,name:"Swalot"},{id:318,name:"Carvanha"},{id:319,name:"Sharpedo"},
-      {id:320,name:"Wailmer"},{id:321,name:"Wailord"},{id:322,name:"Numel"},{id:323,name:"Camerupt"},
-      {id:324,name:"Torkoal"},{id:325,name:"Spoink"},{id:326,name:"Grumpig"},{id:327,name:"Spinda"},
-      {id:328,name:"Trapinch"},{id:329,name:"Vibrava"},{id:330,name:"Flygon"},{id:331,name:"Cacnea"},{id:332,name:"Cacturne"},
-      {id:333,name:"Swablu"},{id:334,name:"Altaria"},{id:335,name:"Zangoose"},{id:336,name:"Seviper"},
-      {id:337,name:"Lunatone"},{id:338,name:"Solrock"},{id:339,name:"Barboach"},{id:340,name:"Whiscash"},
-      {id:341,name:"Corphish"},{id:342,name:"Crawdaunt"},{id:343,name:"Baltoy"},{id:344,name:"Claydol"},
-      {id:345,name:"Lileep"},{id:346,name:"Cradily"},{id:347,name:"Anorith"},{id:348,name:"Armaldo"},
-      {id:349,name:"Feebas"},{id:350,name:"Milotic"},{id:351,name:"Castform"},
-      {id:352,name:"Kecleon"},{id:353,name:"Shuppet"},{id:354,name:"Banette"},{id:355,name:"Duskull"},{id:356,name:"Dusclops"},
-      {id:357,name:"Tropius"},{id:358,name:"Chimecho"},{id:359,name:"Absol"},
-      {id:360,name:"Wynaut"},{id:361,name:"Snorunt"},{id:362,name:"Glalie"},
-      {id:363,name:"Spheal"},{id:364,name:"Sealeo"},{id:365,name:"Walrein"},
-      {id:366,name:"Clamperl"},{id:367,name:"Huntail"},{id:368,name:"Gorebyss"},
-      {id:369,name:"Relicanth"},{id:370,name:"Luvdisc"},{id:371,name:"Bagon"},{id:372,name:"Shelgon"},{id:373,name:"Salamence"},
-      {id:374,name:"Beldum"},{id:375,name:"Metang"},{id:376,name:"Metagross"},
-      {id:377,name:"Regirock"},{id:378,name:"Regice"},{id:379,name:"Registeel"},
-      {id:380,name:"Latias"},{id:381,name:"Latios"},{id:382,name:"Kyogre"},{id:383,name:"Groudon"},{id:384,name:"Rayquaza"},
-      {id:385,name:"Jirachi"},{id:386,name:"Deoxys"},
-      {id:129,name:"Magikarp"},{id:130,name:"Gyarados"},{id:118,name:"Goldeen"},{id:119,name:"Seaking"},
-      {id:72,name:"Tentacool"},{id:73,name:"Tentacruel"},{id:41,name:"Zubat"},{id:42,name:"Golbat"},
-      {id:74,name:"Geodude"},{id:75,name:"Graveler"},{id:76,name:"Golem"},
-      {id:63,name:"Abra"},{id:64,name:"Kadabra"},{id:65,name:"Alakazam"},
-      {id:66,name:"Machop"},{id:67,name:"Machoke"},{id:68,name:"Machamp"},
-      {id:43,name:"Oddish"},{id:44,name:"Gloom"},{id:45,name:"Vileplume"},{id:182,name:"Bellossom"},
-      {id:27,name:"Sandshrew"},{id:28,name:"Sandslash"},{id:37,name:"Vulpix"},{id:38,name:"Ninetales"},
-      {id:100,name:"Voltorb"},{id:101,name:"Electrode"},{id:81,name:"Magnemite"},{id:82,name:"Magneton"},
-      {id:88,name:"Grimer"},{id:89,name:"Muk"},{id:109,name:"Koffing"},{id:110,name:"Weezing"},
-      {id:54,name:"Psyduck"},{id:55,name:"Golduck"},{id:79,name:"Slowpoke"},{id:80,name:"Slowbro"},
-      {id:83,name:"Farfetch'd"},{id:84,name:"Doduo"},{id:85,name:"Dodrio"},{id:86,name:"Seel"},{id:87,name:"Dewgong"},
-      {id:90,name:"Shellder"},{id:91,name:"Cloyster"},{id:120,name:"Staryu"},{id:121,name:"Starmie"},
-      {id:116,name:"Horsea"},{id:117,name:"Seadra"},{id:230,name:"Kingdra"},{id:222,name:"Corsola"},
-      {id:170,name:"Chinchou"},{id:171,name:"Lanturn"},{id:223,name:"Remoraid"},{id:224,name:"Octillery"}
+      {id:252,name:"Treecko"},
+      {id:253,name:"Grovyle"},
+      {id:254,name:"Sceptile"},
+      {id:255,name:"Torchic"},
+      {id:256,name:"Combusken"},
+      {id:257,name:"Blaziken"},
+      {id:258,name:"Mudkip"},
+      {id:259,name:"Marshtomp"},
+      {id:260,name:"Swampert"},
+      {id:261,name:"Poochyena"},
+      {id:262,name:"Mightyena"},
+      {id:263,name:"Zigzagoon"},
+      {id:264,name:"Linoone"},
+      {id:265,name:"Wurmple"},
+      {id:266,name:"Silcoon"},
+      {id:267,name:"Beautifly"},
+      {id:268,name:"Cascoon"},
+      {id:269,name:"Dustox"},
+      {id:270,name:"Lotad"},
+      {id:271,name:"Lombre"},
+      {id:272,name:"Ludicolo"},
+      {id:273,name:"Seedot"},
+      {id:274,name:"Nuzleaf"},
+      {id:275,name:"Shiftry"},
+      {id:276,name:"Taillow"},
+      {id:277,name:"Swellow"},
+      {id:278,name:"Wingull"},
+      {id:279,name:"Pelipper"},
+      {id:280,name:"Ralts"},
+      {id:281,name:"Kirlia"},
+      {id:282,name:"Gardevoir"},
+      {id:283,name:"Surskit"},
+      {id:284,name:"Masquerain"},
+      {id:285,name:"Shroomish"},
+      {id:286,name:"Breloom"},
+      {id:287,name:"Slakoth"},
+      {id:288,name:"Vigoroth"},
+      {id:289,name:"Slaking"},
+      {id:63,name:"Abra"},
+      {id:64,name:"Kadabra"},
+      {id:65,name:"Alakazam"},
+      {id:290,name:"Nincada"},
+      {id:291,name:"Ninjask"},
+      {id:292,name:"Shedinja"},
+      {id:293,name:"Whismur"},
+      {id:294,name:"Loudred"},
+      {id:295,name:"Exploud"},
+      {id:296,name:"Makuhita"},
+      {id:297,name:"Hariyama"},
+      {id:118,name:"Goldeen"},
+      {id:119,name:"Seaking"},
+      {id:129,name:"Magikarp"},
+      {id:130,name:"Gyarados"},
+      {id:298,name:"Azurill"},
+      {id:183,name:"Marill"},
+      {id:184,name:"Azumarill"},
+      {id:74,name:"Geodude"},
+      {id:75,name:"Graveler"},
+      {id:76,name:"Golem"},
+      {id:299,name:"Nosepass"},
+      {id:300,name:"Skitty"},
+      {id:301,name:"Delcatty"},
+      {id:41,name:"Zubat"},
+      {id:42,name:"Golbat"},
+      {id:169,name:"Crobat"},
+      {id:72,name:"Tentacool"},
+      {id:73,name:"Tentacruel"},
+      {id:302,name:"Sableye"},
+      {id:303,name:"Mawile"},
+      {id:304,name:"Aron"},
+      {id:305,name:"Lairon"},
+      {id:306,name:"Aggron"},
+      {id:66,name:"Machop"},
+      {id:67,name:"Machoke"},
+      {id:68,name:"Machamp"},
+      {id:307,name:"Meditite"},
+      {id:308,name:"Medicham"},
+      {id:309,name:"Electrike"},
+      {id:310,name:"Manectric"},
+      {id:311,name:"Plusle"},
+      {id:312,name:"Minun"},
+      {id:81,name:"Magnemite"},
+      {id:82,name:"Magneton"},
+      {id:100,name:"Voltorb"},
+      {id:101,name:"Electrode"},
+      {id:313,name:"Volbeat"},
+      {id:314,name:"Illumise"},
+      {id:43,name:"Oddish"},
+      {id:44,name:"Gloom"},
+      {id:45,name:"Vileplume"},
+      {id:182,name:"Bellossom"},
+      {id:84,name:"Doduo"},
+      {id:85,name:"Dodrio"},
+      {id:315,name:"Roselia"},
+      {id:316,name:"Gulpin"},
+      {id:317,name:"Swalot"},
+      {id:318,name:"Carvanha"},
+      {id:319,name:"Sharpedo"},
+      {id:320,name:"Wailmer"},
+      {id:321,name:"Wailord"},
+      {id:322,name:"Numel"},
+      {id:323,name:"Camerupt"},
+      {id:218,name:"Slugma"},
+      {id:219,name:"Magcargo"},
+      {id:324,name:"Torkoal"},
+      {id:88,name:"Grimer"},
+      {id:89,name:"Muk"},
+      {id:109,name:"Koffing"},
+      {id:110,name:"Weezing"},
+      {id:325,name:"Spoink"},
+      {id:326,name:"Grumpig"},
+      {id:27,name:"Sandshrew"},
+      {id:28,name:"Sandslash"},
+      {id:327,name:"Spinda"},
+      {id:227,name:"Skarmory"},
+      {id:328,name:"Trapinch"},
+      {id:329,name:"Vibrava"},
+      {id:330,name:"Flygon"},
+      {id:331,name:"Cacnea"},
+      {id:332,name:"Cacturne"},
+      {id:333,name:"Swablu"},
+      {id:334,name:"Altaria"},
+      {id:335,name:"Zangoose"},
+      {id:336,name:"Seviper"},
+      {id:337,name:"Lunatone"},
+      {id:338,name:"Solrock"},
+      {id:339,name:"Barboach"},
+      {id:340,name:"Whiscash"},
+      {id:341,name:"Corphish"},
+      {id:342,name:"Crawdaunt"},
+      {id:343,name:"Baltoy"},
+      {id:344,name:"Claydol"},
+      {id:345,name:"Lileep"},
+      {id:346,name:"Cradily"},
+      {id:347,name:"Anorith"},
+      {id:348,name:"Armaldo"},
+      {id:174,name:"Igglybuff"},
+      {id:39,name:"Jigglypuff"},
+      {id:40,name:"Wigglytuff"},
+      {id:349,name:"Feebas"},
+      {id:350,name:"Milotic"},
+      {id:351,name:"Castform"},
+      {id:120,name:"Staryu"},
+      {id:121,name:"Starmie"},
+      {id:352,name:"Kecleon"},
+      {id:353,name:"Shuppet"},
+      {id:354,name:"Banette"},
+      {id:355,name:"Duskull"},
+      {id:356,name:"Dusclops"},
+      {id:357,name:"Tropius"},
+      {id:358,name:"Chimecho"},
+      {id:359,name:"Absol"},
+      {id:37,name:"Vulpix"},
+      {id:38,name:"Ninetales"},
+      {id:172,name:"Pichu"},
+      {id:25,name:"Pikachu"},
+      {id:26,name:"Raichu"},
+      {id:54,name:"Psyduck"},
+      {id:55,name:"Golduck"},
+      {id:360,name:"Wynaut"},
+      {id:202,name:"Wobbuffet"},
+      {id:177,name:"Natu"},
+      {id:178,name:"Xatu"},
+      {id:203,name:"Girafarig"},
+      {id:231,name:"Phanpy"},
+      {id:232,name:"Donphan"},
+      {id:127,name:"Pinsir"},
+      {id:214,name:"Heracross"},
+      {id:111,name:"Rhyhorn"},
+      {id:112,name:"Rhydon"},
+      {id:361,name:"Snorunt"},
+      {id:362,name:"Glalie"},
+      {id:363,name:"Spheal"},
+      {id:364,name:"Sealeo"},
+      {id:365,name:"Walrein"},
+      {id:366,name:"Clamperl"},
+      {id:367,name:"Huntail"},
+      {id:368,name:"Gorebyss"},
+      {id:369,name:"Relicanth"},
+      {id:222,name:"Corsola"},
+      {id:170,name:"Chinchou"},
+      {id:171,name:"Lanturn"},
+      {id:370,name:"Luvdisc"},
+      {id:116,name:"Horsea"},
+      {id:117,name:"Seadra"},
+      {id:230,name:"Kingdra"},
+      {id:371,name:"Bagon"},
+      {id:372,name:"Shelgon"},
+      {id:373,name:"Salamence"},
+      {id:374,name:"Beldum"},
+      {id:375,name:"Metang"},
+      {id:376,name:"Metagross"},
+      {id:377,name:"Regirock"},
+      {id:378,name:"Regice"},
+      {id:379,name:"Registeel"},
+      {id:380,name:"Latias"},
+      {id:381,name:"Latios"},
+      {id:382,name:"Kyogre"},
+      {id:383,name:"Groudon"},
+      {id:384,name:"Rayquaza"},
+      {id:385,name:"Jirachi"},
+      {id:386,name:"Deoxys"}
     ];
 
     const LOCATIONS_EMERALD = [
@@ -1585,6 +1739,13 @@
       const kantoSel = document.getElementById('kantoStarterSelect');
       if (kalosSel && kalosSel.closest('.sync-field')) kalosSel.closest('.sync-field').style.display = (activeGameId === 'pokemon_x') ? '' : 'none';
       if (kantoSel && kantoSel.closest('.sync-field')) kantoSel.closest('.sync-field').style.display = (activeGameId === 'pokemon_x') ? '' : 'none';
+      const tmsBtn = document.getElementById('tabTmsBtn');
+      if (tmsBtn) {
+        const countSpan = tmsBtn.querySelector('#tabTmsCount');
+        const count = countSpan ? countSpan.outerHTML : '';
+        if (activeGameId === 'emerald') tmsBtn.innerHTML = `4. MTs / MOs Hoenn ${count}`;
+        else tmsBtn.innerHTML = `4. MTs, MOs y Megapiedras X ${count}`;
+      }
     }
 
     function switchGame(gameId) {
@@ -2013,8 +2174,9 @@
     }
     function getMegaStoneFromText(text) {
       const t = String(text || '').trim().toLowerCase();
-      for (const [stone] of MEGASTONES_X) {
-        if (t.startsWith(String(stone).toLowerCase())) return stone;
+      for (const raw of (MEGASTONES || [])) {
+        const stone = Array.isArray(raw) ? raw[0] : (raw.name || raw.stone || raw.id);
+        if (stone && t.startsWith(String(stone).toLowerCase())) return stone;
       }
       return null;
     }
@@ -2505,24 +2667,37 @@
       // Eventos delegados en initDelegation()
     }
 
+    function normalizeTmEntry(entry) {
+      // X format: [code, move, loc]
+      if (Array.isArray(entry)) return { code: entry[0], move: entry[1], loc: entry[2] || '' };
+      // Emerald/object format: {id,name,type,loc}
+      return { code: entry.id || entry.code, move: entry.name || entry.move || '', loc: entry.loc || entry.location || '' };
+    }
+    function normalizeMegaEntry(entry) {
+      if (Array.isArray(entry)) return { stone: entry[0], loc: entry[1] || '' };
+      return { stone: entry.name || entry.stone || entry.id, loc: entry.loc || entry.location || '' };
+    }
+
     function renderTms() {
       const grid = document.getElementById('tmGrid');
       const q = document.getElementById('tmSearch').value.trim().toLowerCase();
       const typeF = document.getElementById('tmTypeFilter').value;
 
       const allEntries = [
-        ...TMS_HMS.map(([code, move, loc]) => {
+        ...(TMS_HMS || []).map((raw) => {
+          const {code, move, loc} = normalizeTmEntry(raw);
           const routeDone = LOCATIONS.some(l => (l.items || []).some(it => getTmCodeFromText(it.text) === code && !!state.itemsDone[it.id]));
           return {
             key: code,
-            kind: code.startsWith('MO') ? 'hm' : 'tm',
+            kind: String(code).startsWith('MO') || String(code).startsWith('HM') ? 'hm' : 'tm',
             badge: code,
             title: move,
             sub: loc,
             done: !!state.tmsDone[code] || routeDone
           };
         }),
-        ...MEGASTONES_X.map(([stone, loc]) => {
+        ...(MEGASTONES || []).map((raw) => {
+          const {stone, loc} = normalizeMegaEntry(raw);
           const routeDone = LOCATIONS.some(l => (l.items || []).some(it => getMegaStoneFromText(it.text) === stone && !!state.itemsDone[it.id]));
           return {
             key: 'MEGA_' + stone,
@@ -2559,6 +2734,12 @@
           </div>
         </div>
       `).join('');
+
+      const tmsCountEl = document.getElementById('tabTmsCount');
+      if (tmsCountEl) {
+        const done = allEntries.filter(e => e.done).length;
+        tmsCountEl.textContent = String(done);
+      }
 
       // Eventos delegados en initDelegation()
     }
