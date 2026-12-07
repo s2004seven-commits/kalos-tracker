@@ -708,6 +708,38 @@
   .breed-note { margin-top:10px; font-size:0.8rem; color:var(--muted); line-height:1.45; }
   .breed-moves { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
   .breed-move { padding:5px 10px; border-radius:999px; background:var(--surface-soft); border:1px solid var(--border); font-size:0.8rem; }
+  /* Kalos map */
+  .map-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px; }
+  .map-head { display:flex; gap:12px; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; margin-bottom:12px; }
+  .map-legend { display:flex; gap:12px; flex-wrap:wrap; align-items:center; font-size:0.8rem; color:var(--muted); }
+  .map-legend-item { display:flex; align-items:center; gap:6px; }
+  .map-dot-sample { width:12px; height:12px; border-radius:999px; display:inline-block; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.15); }
+  .map-dot-sample.done { background:#22c55e; }
+  .map-dot-sample.pending { background:#f87171; }
+  .kalos-map-wrap { position:relative; width:100%; max-width:1100px; margin:0 auto; border-radius:12px; overflow:hidden; border:1px solid var(--border); background:var(--surface-soft); }
+  .kalos-map-img { display:block; width:100%; height:auto; }
+  .kalos-map-overlay { position:absolute; inset:0; }
+  .map-point {
+    position:absolute; width:18px; height:18px; border-radius:999px; transform:translate(-50%, -50%);
+    border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.35); cursor:pointer; padding:0;
+    transition: transform .08s ease;
+  }
+  .map-point:hover, .map-point:focus { transform:translate(-50%, -50%) scale(1.2); z-index:5; outline:none; }
+  .map-point.done { background:#22c55e; }
+  .map-point.pending { background:#f87171; }
+  .map-point.partial { background:#fbbf24; }
+  /* use accent for done? keep green for clarity but also allow accent feel via border */
+  .map-point.done { box-shadow:0 0 0 2px rgba(34,197,94,.25), 0 1px 4px rgba(0,0,0,.35); }
+  .map-tooltip {
+    position:absolute; transform:translate(-50%, calc(-100% - 10px)); background:rgba(15,23,42,.92); color:#fff;
+    padding:5px 8px; border-radius:8px; font-size:0.72rem; white-space:nowrap; pointer-events:none; z-index:10;
+    border:1px solid rgba(255,255,255,.15);
+  }
+  .map-note { margin-top:10px; font-size:0.75rem; color:var(--muted); }
+  @media (max-width: 700px) {
+    .map-point { width:16px; height:16px; }
+    .map-tooltip { font-size:0.68rem; }
+  }
   </style>
 </head>
 <body>
@@ -819,6 +851,7 @@
       <button class="tab-btn" data-tab="tms">4. MTs (100), MOs y Megapiedras X (<span id="tabTmsCount">131</span>)</button>
       <button class="tab-btn" data-tab="pending">5. Pendientes (<span id="tabPendingCount">0</span>)</button>
       <button class="tab-btn" data-tab="breeding">6. Calculadora de Crianza</button>
+      <button class="tab-btn" data-tab="map">7. Mapa de Kalos</button>
     </nav>
 
     <section id="panel-routes">
@@ -935,6 +968,26 @@
           <div class="breeding-result-title">Resultado</div>
           <div class="muted" style="font-size:0.86rem;">Elige dos Pokémon y pulsa “Calcular Crianza”.</div>
         </div>
+      </div>
+    </section>
+
+    <section id="panel-map" class="hidden">
+      <div class="map-card">
+        <div class="map-head">
+          <div>
+            <h2 style="margin:0;font-size:1.1rem;">Mapa de Kalos</h2>
+            <p style="margin:4px 0 0;color:var(--muted);font-size:0.84rem;">Toca un punto para abrir la ruta. Verde = completada, gris/rojo suave = pendiente.</p>
+          </div>
+          <div class="map-legend">
+            <span class="map-legend-item"><span class="map-dot-sample done"></span>Completada</span>
+            <span class="map-legend-item"><span class="map-dot-sample pending"></span>Pendiente</span>
+          </div>
+        </div>
+        <div class="kalos-map-wrap" id="kalosMapWrap">
+          <img src="kalos-map.png" alt="Mapa de Kalos" class="kalos-map-img" id="kalosMapImg" />
+          <div class="kalos-map-overlay" id="kalosMapOverlay"></div>
+        </div>
+        <div class="map-note">Si la imagen no carga, verifica que <code>kalos-map.png</code> esté en la misma carpeta que este <code>index.html</code>.</div>
       </div>
     </section>
   </div>
@@ -1437,6 +1490,7 @@
       if (activeTab === 'dex') renderDex();
       if (activeTab === 'boxes') renderBoxes();
       if (activeTab === 'tms') renderTms();
+      if (activeTab === 'map') renderKalosMap();
       const modalOpen = document.getElementById('locModal')?.classList.contains('open');
       if (modalOpen && refreshModalId && currentModalLocId === refreshModalId) {
         openLocationModal(refreshModalId, { preserveScroll });
@@ -2026,6 +2080,7 @@
       renderBoxes();
       renderTms();
       renderPending();
+      renderKalosMap();
     }
 
     document.getElementById('kalosStarterSelect').onchange = (e) => {
@@ -2057,7 +2112,7 @@
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         activeTab = btn.dataset.tab;
-        ['routes', 'dex', 'boxes', 'tms', 'pending', 'breeding'].forEach(p => {
+        ['routes', 'dex', 'boxes', 'tms', 'pending', 'breeding', 'map'].forEach(p => {
           const panel = document.getElementById('panel-' + p);
           if (panel) panel.classList.toggle('hidden', p !== activeTab);
         });
@@ -2068,6 +2123,7 @@
         if (activeTab === 'pending') renderPending();
         if (activeTab === 'routes') renderRoutes();
         if (activeTab === 'breeding') renderBreedingUI();
+        if (activeTab === 'map') renderKalosMap();
       };
     });
 
@@ -2210,6 +2266,116 @@
         }, 3500);
       }
     };
+
+    // ==================== KALOS MAP ====================
+    // Coordenadas aproximadas (x%, y%) para cada loc.id sobre kalos-map.png.
+    // Son orientativas y fáciles de ajustar.
+    const KALOS_MAP_POINTS = {
+      'loc-01': {x:50, y:92}, // Pueblo Boceto
+      'loc-02': {x:50, y:86}, // Ruta 1
+      'loc-03': {x:50, y:80}, // Pueblo Acuarela
+      'loc-04': {x:55, y:74}, // Ruta 2
+      'loc-05': {x:60, y:69}, // Bosque de Novarte
+      'loc-06': {x:63, y:64}, // Ruta 3
+      'loc-07': {x:68, y:60}, // Ciudad Novarte
+      'loc-08': {x:73, y:64}, // Ruta 22
+      'loc-09': {x:75, y:67}, // Cámara Vacía
+      'loc-10': {x:64, y:55}, // Ruta 4
+      'loc-11': {x:58, y:50}, // Ciudad Luminalia
+      'loc-12': {x:52, y:50}, // Ruta 5
+      'loc-13': {x:46, y:50}, // Pueblo Vánitas
+      'loc-14': {x:46, y:44}, // Ruta 6
+      'loc-15': {x:43, y:40}, // Palacio Cénit
+      'loc-16': {x:52, y:58}, // Ruta 7
+      'loc-17': {x:48, y:62}, // Gruta Tierraunida
+      'loc-18': {x:41, y:63}, // Ruta 8
+      'loc-19': {x:36, y:66}, // Pueblo Petroglifo
+      'loc-20': {x:34, y:60}, // Ciudad Relieve
+      'loc-21': {x:30, y:56}, // Ruta 9
+      'loc-22': {x:31, y:63}, // Cueva Brillante
+      'loc-23': {x:26, y:52}, // Pueblo Crómlech
+      'loc-24': {x:28, y:46}, // Ruta 10
+      'loc-25': {x:29, y:38}, // Ruta 11
+      'loc-26': {x:32, y:43}, // Cueva Reflejos
+      'loc-27': {x:33, y:33}, // Ciudad Yantra
+      'loc-28': {x:39, y:33}, // Ruta 12
+      'loc-29': {x:44, y:33}, // Pueblo Mosaico
+      'loc-30': {x:50, y:30}, // Ciudad Témpera
+      'loc-31': {x:54, y:26}, // Ruta 13
+      'loc-32': {x:58, y:22}, // Central de Kalos
+      'loc-33': {x:62, y:32}, // Pueblo Romantis
+      'loc-34': {x:68, y:36}, // Ruta 14
+      'loc-35': {x:70, y:42}, // Hotel Desolación
+      'loc-36': {x:73, y:36}, // Ciudad Fluxus
+      'loc-37': {x:69, y:28}, // Safari Amistad
+      'loc-38': {x:72, y:24}, // Pueblo Fresco
+      'loc-39': {x:76, y:28}, // Ruta 16
+      'loc-40': {x:79, y:20}, // Ruta 15
+      'loc-41': {x:78, y:14}, // Ciudad Fractal
+      'loc-42': {x:74, y:12}, // Ruta 17
+      'loc-43': {x:69, y:16}, // Gruta Helada
+      'loc-44': {x:66, y:10}, // Ciudad Neva
+      'loc-45': {x:60, y:12}, // Ruta 18
+      'loc-46': {x:54, y:14}, // Cueva Desenlace
+      'loc-47': {x:55, y:36}, // Pueblo Pokémon
+      'loc-48': {x:58, y:42}, // Ruta 20
+      'loc-49': {x:52, y:40}, // Villa Pokémon
+      'loc-50': {x:48, y:36}, // Guarida Team Flare
+      'loc-51': {x:62, y:50}, // Ruta 21
+      'loc-52': {x:78, y:56}, // Ciudad Batik
+      'loc-53': {x:70, y:54}, // Hotel Batik
+      'loc-54': {x:77, y:48}, // Ruta 19
+      'loc-55': {x:82, y:44}, // Ruta Calle Victoria
+      'loc-56': {x:84, y:36}  // Liga Pokémon
+    };
+
+    function renderKalosMap() {
+      const overlay = document.getElementById('kalosMapOverlay');
+      if (!overlay) return;
+      overlay.innerHTML = '';
+
+      LOCATIONS.forEach(loc => {
+        const pos = KALOS_MAP_POINTS[loc.id] || { x: 50, y: 50 };
+        const prog = getLocationProgress(loc);
+        const isDone = prog.isComplete;
+        const isPartial = !isDone && prog.doneCount > 0;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'map-point ' + (isDone ? 'done' : (isPartial ? 'partial' : 'pending'));
+        btn.style.left = pos.x + '%';
+        btn.style.top = pos.y + '%';
+        btn.dataset.locId = loc.id;
+        btn.setAttribute('aria-label', loc.name);
+        btn.title = `#${loc.num} ${loc.name} (${prog.doneCount}/${prog.totalCount})`;
+
+        btn.addEventListener('click', () => openLocationModal(loc.id));
+        btn.addEventListener('mouseenter', () => showMapTooltip(btn, loc, prog));
+        btn.addEventListener('mouseleave', hideMapTooltip);
+        btn.addEventListener('focus', () => showMapTooltip(btn, loc, prog));
+        btn.addEventListener('blur', hideMapTooltip);
+
+        overlay.appendChild(btn);
+      });
+    }
+
+    function showMapTooltip(btn, loc, prog) {
+      hideMapTooltip();
+      const overlay = document.getElementById('kalosMapOverlay');
+      if (!overlay) return;
+      const tip = document.createElement('div');
+      tip.className = 'map-tooltip';
+      tip.id = 'mapTooltip';
+      tip.textContent = `#${loc.num} ${loc.name} — ${prog.doneCount}/${prog.totalCount}`;
+      tip.style.left = btn.style.left;
+      tip.style.top = btn.style.top;
+      overlay.appendChild(tip);
+    }
+
+    function hideMapTooltip() {
+      const old = document.getElementById('mapTooltip');
+      if (old) old.remove();
+    }
 
     // ==================== BREEDING CALCULATOR ====================
     const BREED_BASE_MAP = {
