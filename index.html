@@ -232,7 +232,7 @@
     }
     .tabs-bar {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 8px;
       margin-bottom: 12px;
       position: sticky;
@@ -241,8 +241,13 @@
       background: color-mix(in srgb, var(--bg) 88%, transparent);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
-      padding: 6px 0;
+      padding: 6px 2px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
     }
+    .tabs-bar::-webkit-scrollbar { height: 6px; }
+    .tabs-bar::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
     .tab-btn {
       padding: 10px 14px;
       border-radius: 999px;
@@ -250,6 +255,9 @@
       border: 1px solid transparent;
       font-weight: 600;
       color: var(--muted);
+      white-space: nowrap;
+      flex: 0 0 auto;
+      min-height: 44px;
     }
     .tab-btn:hover { background: var(--surface); border-color: var(--border); color: var(--text); }
     .tab-btn.active {
@@ -322,7 +330,7 @@
     }
     .status-pill {
       flex-shrink: 0;
-      font-size: 0.74rem;
+      font-size: 0.76rem;
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
@@ -356,8 +364,9 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 3px 9px 3px 5px;
-      border-radius: 8px;
+      padding: 8px 10px 8px 8px;
+      min-height: 44px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface-soft);
       font-size: 0.8rem;
@@ -625,18 +634,21 @@
       position: fixed;
       bottom: 16px;
       right: 16px;
-      background: #0f172a;
+      background: #111827;
       color: #fff;
       padding: 10px 14px;
-      border-radius: 10px;
+      border-radius: 12px;
       font-size: 0.84rem;
       font-weight: 600;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      transform: translateY(8px);
       z-index: 10000;
+      max-width: min(320px, calc(100vw - 32px));
+      box-shadow: var(--shadow-md);
     }
-    .toast.show { opacity: 1; }
+    .toast.show { opacity: 1; transform: translateY(0); }
 
     /* --- Touch / mobile improvements --- */
     button { min-height: 44px; padding: 10px 14px; font-size: 0.92rem; touch-action: manipulation; }
@@ -652,7 +664,7 @@
     .poke-chip img { width: 30px; height: 30px; }
     .modal-head { gap: 8px; flex-wrap: wrap; }
     .modal-head-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-    .modal-toggle-btn { min-height: 42px; white-space: nowrap; }
+    .modal-toggle-btn { min-height: 44px; white-space: nowrap; }
     .modal-toggle-btn.active { background:#0f172a; color:#fff; border-color:#0f172a; }
     .pending-list { display: flex; flex-direction: column; gap: 12px; }
     .pending-route { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
@@ -666,17 +678,22 @@
     @media (max-width: 640px) {
       .app-wrap { padding: 8px; }
       header.topbar { padding: 10px 10px; top: 4px; border-radius: 12px; }
-      .title-row h1 { font-size: 1rem; gap: 6px; }
+      .title-row { gap: 8px; }
+      .title-row h1 { font-size: 0.98rem; gap: 6px; line-height: 1.2; }
+      .badge-x { font-size: 0.68rem; padding: 2px 8px; }
+      .sync-bar { gap: 6px; }
+      .sync-bar button { padding: 8px 10px; font-size: 0.82rem; min-height: 44px; }
       .sync-status { display:none; }
       .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
       .stat-card { padding: 10px; }
+      .stat-val { font-size: 1.35rem; }
       .modal-card { max-height: 92vh; }
       .modal-foot { flex-direction: column; }
       .modal-foot > div { width: 100%; }
       .modal-foot button { width: 100%; }
       .card-actions { grid-template-columns: 1fr; }
-      .tabs-bar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 6px 2px; top: 66px; margin-bottom: 8px; }
-      .tab-btn { flex: 0 0 auto; white-space: nowrap; min-height: 44px; padding: 10px 12px; font-size: 0.84rem; }
+      .tabs-bar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 4px 2px; top: 96px; margin-bottom: 8px; gap: 6px; }
+      .tab-btn { flex: 0 0 auto; white-space: nowrap; min-height: 44px; padding: 8px 12px; font-size: 0.82rem; }
       .pc-slots { grid-template-columns: repeat(4, 1fr); gap: 6px; }
       .pc-slot { min-height: 44px; min-width: 44px; padding: 4px; }
       .pc-slot img { width: 34px; height: 34px; }
@@ -684,6 +701,7 @@
       .route-card { padding: 12px; }
       .dex-grid { grid-template-columns: 1fr; }
       .tm-grid { grid-template-columns: 1fr; }
+      .sync-panel { padding: 10px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -707,7 +725,7 @@
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 6px 10px;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 600;
       box-shadow: 0 4px 12px rgba(15,23,42,.08);
       opacity: 0;
@@ -717,6 +735,7 @@
       pointer-events: none;
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
+      max-width: calc(100vw - 28px);
     }
     .save-indicator.saved, .save-indicator.saving, .save-indicator.show {
       opacity: 1;
@@ -1003,7 +1022,7 @@
         <div class="stat-card">
           <div class="stat-label">Siguiente Paso</div>
           <div style="margin-top:6px;">
-            <button id="btnContinue" class="btn-primary" style="width:100%;">▶ Continuar aventura</button>
+            <button id="btnContinue" class="btn-primary" style="width:100%; padding:10px 10px; font-size:0.84rem;">▶ Continuar aventura</button>
           </div>
           <div class="stat-sub" id="statNextName" style="margin-top:5px;">Listo para iniciar</div>
         </div>
