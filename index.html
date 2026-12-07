@@ -1222,6 +1222,7 @@
     let _syncInFlight = false;
     let _syncPending = false;
     let _lastSyncError = null;
+    let _lastAuthToastAt = 0;
 
     function loadSyncConfig() {
       try {
@@ -1313,7 +1314,9 @@
       if (!res.ok) {
         let detail = "";
         try { const j = await res.json(); detail = j && j.message ? " - " + j.message : ""; } catch {}
-        throw new Error("GitHub API " + res.status + detail);
+        const err = new Error("GitHub API " + res.status + detail);
+        err.status = res.status;
+        throw err;
       }
       return res.json();
     }
@@ -1374,7 +1377,15 @@
       } catch (err) {
         console.warn("Sync pull error:", err);
         _lastSyncError = err;
-        setSyncStatus("err", "Sync error: " + (err && err.message ? err.message : err));
+        const status = err && err.status;
+        const isAuthErr = status === 401 || status === 403;
+        if (isAuthErr) {
+          const now = Date.now();
+          if (now - _lastAuthToastAt > 15000) { showToast("Error de sincronización: Token de GitHub expirado o inválido. Por favor, actualízalo."); _lastAuthToastAt = now; }
+          setSyncStatus("err", "Sync: token inválido/expirado");
+        } else {
+          setSyncStatus("err", "Sync error: " + (err && err.message ? err.message : err));
+        }
         return { error: err };
       }
     }
@@ -1396,11 +1407,23 @@
       } catch (err) {
         console.warn("Sync push error:", err);
         _lastSyncError = err; _syncPending = true;
-        setSyncStatus("err", "Sync error: " + (err && err.message ? err.message : err));
+        const status = err && err.status;
+        const isAuthErr = status === 401 || status === 403;
+        if (isAuthErr) {
+          const now = Date.now();
+          if (now - _lastAuthToastAt > 15000) { showToast("Error de sincronización: Token de GitHub expirado o inválido. Por favor, actualízalo."); _lastAuthToastAt = now; }
+          setSyncStatus("err", "Sync: token inválido/expirado");
+        } else {
+          setSyncStatus("err", "Sync error: " + (err && err.message ? err.message : err));
+        }
+        // Backoff: auth -> esperar más; red/otro -> 5s
+        if (_syncPending && navigator.onLine && !isAuthErr) scheduleGistPush(5000);
+        if (_syncPending && navigator.onLine && isAuthErr) scheduleGistPush(30000);
         return { error: err };
       } finally {
         _syncInFlight = false;
-        if (_syncPending && navigator.onLine) scheduleGistPush(1200);
+        // Si hubo cambios mientras se subía, reprogramar push (con debounce normal)
+        if (_syncPending && navigator.onLine && !_lastSyncError) scheduleGistPush(1200);
       }
     }
     function scheduleGistPush(delay) {
@@ -1763,17 +1786,7 @@
         `;
       }).join('');
 
-      grid.querySelectorAll('[data-open]').forEach(btn => {
-        btn.onclick = () => openLocationModal(btn.dataset.open);
-      });
-      grid.querySelectorAll('[data-later]').forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.later;
-          state.zonesLater[id] = !state.zonesLater[id];
-          saveState();
-          renderLight();
-        };
-      });
+      // Eventos delegados en initDelegation()
     }
 
     function openLocationModal(locId, options = {}) {
@@ -1862,29 +1875,7 @@
 
       body.innerHTML = html;
 
-      const chkVisited = document.getElementById('chkZoneVisited');
-      if (chkVisited) {
-        chkVisited.onchange = () => {
-          state.zonesVisited[loc.id] = chkVisited.checked;
-          saveState();
-          renderLight({ refreshModalId: loc.id, preserveScroll: true });
-        };
-      }
-
-      body.querySelectorAll('[data-item-id]').forEach(chk => {
-        chk.onchange = () => {
-          const itemObj = findItemById(chk.dataset.itemId) || { id: chk.dataset.itemId, text: '' };
-          setItemDone(itemObj, chk.checked);
-          saveState();
-          renderLight({ refreshModalId: loc.id, preserveScroll: true });
-        };
-      });
-
-      body.querySelectorAll('[data-mon-id]').forEach(chk => {
-        chk.onchange = () => {
-          toggleSpeciesCaught(chk.dataset.monId, false, { refreshModalId: loc.id, preserveScroll: true });
-        };
-      });
+      // Eventos delegados en initDelegation() para zona/items/mons del modal
 
       const btnLater = document.getElementById('btnToggleLaterModal');
       btnLater.textContent = state.zonesLater[loc.id] ? 'Quitar Más tarde' : 'Marcar Más tarde';
@@ -1937,18 +1928,7 @@
         `;
       }).join('');
 
-      grid.querySelectorAll('[data-dex-caught]').forEach(btn => {
-        btn.onclick = () => toggleSpeciesCaught(btn.dataset.dexCaught, false, { preserveScroll: false });
-      });
-      grid.querySelectorAll('[data-dex-living]').forEach(btn => {
-        btn.onclick = () => {
-          const id = Number(btn.dataset.dexLiving);
-          state.livingDex[id] = !state.livingDex[id];
-          if (state.livingDex[id]) state.speciesCaught[id] = true;
-          saveState();
-          renderLight();
-        };
-      });
+      // Eventos delegados en initDelegation()
     }
 
     function renderBoxes() {
@@ -1982,15 +1962,7 @@
       }
 
       grid.innerHTML = html;
-      grid.querySelectorAll('[data-box-id]').forEach(el => {
-        el.onclick = () => {
-          const id = Number(el.dataset.boxId);
-          state.livingDex[id] = !state.livingDex[id];
-          if (state.livingDex[id]) state.speciesCaught[id] = true;
-          saveState();
-          renderLight();
-        };
-      });
+      // Eventos delegados en initDelegation()
     }
 
     function renderTms() {
@@ -2048,21 +2020,7 @@
         </div>
       `).join('');
 
-      grid.querySelectorAll('.tm-card').forEach(card => {
-        card.onclick = () => {
-          const kind = card.dataset.tmKind;
-          const key = card.dataset.tmKey;
-          if (kind === 'mega') {
-            const next = !state.megasDone[key];
-            syncMegaToRouteItems(key, next);
-          } else {
-            const next = !state.tmsDone[key];
-            syncTmToRouteItems(key, next);
-          }
-          saveState();
-          renderLight();
-        };
-      });
+      // Eventos delegados en initDelegation()
     }
 
 
@@ -2141,22 +2099,7 @@
         container.innerHTML = blocks.join('');
       }
 
-      container.querySelectorAll('[data-pending-open]').forEach(btn => {
-        btn.onclick = () => openLocationModal(btn.dataset.pendingOpen);
-      });
-      container.querySelectorAll('[data-pending-item]').forEach(chk => {
-        chk.onchange = () => {
-          const itemObj = findItemById(chk.dataset.pendingItem) || { id: chk.dataset.pendingItem, text: '' };
-          setItemDone(itemObj, chk.checked);
-          saveState();
-          renderLight();
-        };
-      });
-      container.querySelectorAll('[data-pending-mon]').forEach(chk => {
-        chk.onchange = () => {
-          toggleSpeciesCaught(chk.dataset.pendingMon, false, { preserveScroll: false });
-        };
-      });
+      // Eventos delegados en initDelegation()
     }
     function renderAll() {
       renderDashboard();
@@ -2451,17 +2394,7 @@
           </div>`;
       }).join('');
 
-      slotsEl.querySelectorAll('[data-team-add]').forEach(btn => {
-        btn.onclick = () => openTeamPicker(Number(btn.dataset.teamAdd));
-      });
-      slotsEl.querySelectorAll('[data-team-remove]').forEach(btn => {
-        btn.onclick = () => {
-          const i = Number(btn.dataset.teamRemove);
-          state.team[i] = null;
-          saveState();
-          renderTeam();
-        };
-      });
+      // Eventos delegados en initDelegation()
 
       renderTeamWeaknesses();
     }
@@ -2541,17 +2474,7 @@
           </button>`;
       }).join('') || `<div class="muted" style="padding:8px;">Sin resultados.</div>`;
 
-      list.querySelectorAll('[data-pick-id]').forEach(btn => {
-        btn.onclick = () => {
-          const id = Number(btn.dataset.pickId);
-          if (_teamPickerSlot === null || _teamPickerSlot < 0 || _teamPickerSlot > 5) return;
-          normalizeTeam();
-          state.team[_teamPickerSlot] = id;
-          saveState();
-          closeTeamPicker();
-          renderTeam();
-        };
-      });
+      // Eventos delegados en initDelegation()
     }
 
     function initTeamUI() {
@@ -2794,6 +2717,129 @@
       }
     }
 
+    function initDelegation() {
+      const routesGrid = document.getElementById('routesGrid');
+      if (routesGrid) routesGrid.addEventListener('click', (e) => {
+        const openBtn = e.target.closest('[data-open]');
+        if (openBtn) { openLocationModal(openBtn.dataset.open); return; }
+        const laterBtn = e.target.closest('[data-later]');
+        if (laterBtn) {
+          const id = laterBtn.dataset.later;
+          state.zonesLater[id] = !state.zonesLater[id];
+          saveState();
+          renderLight();
+        }
+      });
+
+      const dexGrid = document.getElementById('dexGrid');
+      if (dexGrid) dexGrid.addEventListener('click', (e) => {
+        const caughtBtn = e.target.closest('[data-dex-caught]');
+        if (caughtBtn) { toggleSpeciesCaught(caughtBtn.dataset.dexCaught, false, { preserveScroll: false }); return; }
+        const livingBtn = e.target.closest('[data-dex-living]');
+        if (livingBtn) {
+          const id = Number(livingBtn.dataset.dexLiving);
+          state.livingDex[id] = !state.livingDex[id];
+          if (state.livingDex[id]) state.speciesCaught[id] = true;
+          saveState();
+          renderLight();
+        }
+      });
+
+      const pcGrid = document.getElementById('pcGrid');
+      if (pcGrid) pcGrid.addEventListener('click', (e) => {
+        const slot = e.target.closest('[data-box-id]');
+        if (!slot) return;
+        const id = Number(slot.dataset.boxId);
+        state.livingDex[id] = !state.livingDex[id];
+        if (state.livingDex[id]) state.speciesCaught[id] = true;
+        saveState();
+        renderLight();
+      });
+
+      const tmGrid = document.getElementById('tmGrid');
+      if (tmGrid) tmGrid.addEventListener('click', (e) => {
+        const card = e.target.closest('.tm-card[data-tm-key]');
+        if (!card) return;
+        const kind = card.dataset.tmKind;
+        const key = card.dataset.tmKey;
+        if (kind === 'mega') { syncMegaToRouteItems(key, !state.megasDone[key]); }
+        else { syncTmToRouteItems(key, !state.tmsDone[key]); }
+        saveState();
+        renderLight();
+      });
+
+      const pendingList = document.getElementById('pendingList');
+      if (pendingList) {
+        pendingList.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pending-open]');
+          if (btn) openLocationModal(btn.dataset.pendingOpen);
+        });
+        pendingList.addEventListener('change', (e) => {
+          const itemChk = e.target.closest('[data-pending-item]');
+          if (itemChk) {
+            const itemObj = findItemById(itemChk.dataset.pendingItem) || { id: itemChk.dataset.pendingItem, text: '' };
+            setItemDone(itemObj, itemChk.checked);
+            saveState();
+            renderLight();
+            return;
+          }
+          const monChk = e.target.closest('[data-pending-mon]');
+          if (monChk) toggleSpeciesCaught(monChk.dataset.pendingMon, false, { preserveScroll: false });
+        });
+      }
+
+      const modalBody = document.getElementById('modalBody');
+      if (modalBody) modalBody.addEventListener('change', (e) => {
+        const target = e.target;
+        if (target && target.id === 'chkZoneVisited') {
+          if (!currentModalLocId) return;
+          state.zonesVisited[currentModalLocId] = !!target.checked;
+          saveState();
+          renderLight({ refreshModalId: currentModalLocId, preserveScroll: true });
+          return;
+        }
+        const itemChk = target.closest ? target.closest('[data-item-id]') : null;
+        if (itemChk) {
+          const itemObj = findItemById(itemChk.dataset.itemId) || { id: itemChk.dataset.itemId, text: '' };
+          setItemDone(itemObj, itemChk.checked);
+          saveState();
+          renderLight({ refreshModalId: currentModalLocId, preserveScroll: true });
+          return;
+        }
+        const monChk = target.closest ? target.closest('[data-mon-id]') : null;
+        if (monChk) {
+          toggleSpeciesCaught(monChk.dataset.monId, false, { refreshModalId: currentModalLocId, preserveScroll: true });
+        }
+      });
+
+      const teamSlots = document.getElementById('teamSlots');
+      if (teamSlots) teamSlots.addEventListener('click', (e) => {
+        const addBtn = e.target.closest('[data-team-add]');
+        if (addBtn) { openTeamPicker(Number(addBtn.dataset.teamAdd)); return; }
+        const remBtn = e.target.closest('[data-team-remove]');
+        if (remBtn) {
+          const i = Number(remBtn.dataset.teamRemove);
+          normalizeTeam();
+          state.team[i] = null;
+          saveState();
+          renderTeam();
+        }
+      });
+
+      const teamPickerList = document.getElementById('teamPickerList');
+      if (teamPickerList) teamPickerList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pick-id]');
+        if (!btn) return;
+        const id = Number(btn.dataset.pickId);
+        if (_teamPickerSlot === null || _teamPickerSlot < 0 || _teamPickerSlot > 5) return;
+        normalizeTeam();
+        state.team[_teamPickerSlot] = id;
+        saveState();
+        closeTeamPicker();
+        renderTeam();
+      });
+    }
+
     function setBootSyncLock(locked, msg) {
       const overlay = document.getElementById('syncBootOverlay');
       if (overlay) {
@@ -2814,6 +2860,7 @@
     initThemeUI();
     initTeamUI();
     initSyncUI();
+    initDelegation();
     (async () => {
       if (syncConfigured()) {
         setBootSyncLock(true, 'Sincronizando datos con Gist...');
