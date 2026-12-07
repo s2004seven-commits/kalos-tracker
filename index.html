@@ -682,6 +682,32 @@
   .ultra-row span { font-size:0.85rem; font-weight:700; }
   .theme-modal-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
   .theme-close { background:transparent; border:1px solid var(--border); border-radius:8px; padding:6px 10px; cursor:pointer; color:var(--text); }
+  /* Breeding calculator */
+  .breeding-wrap { display:grid; gap:14px; }
+  .breeding-card, .breeding-result {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .breeding-head { margin-bottom: 12px; }
+  .breeding-grid { display:grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 900px) { .breeding-grid { grid-template-columns: 1fr 1fr 1fr; } }
+  .breeding-field label { display:block; font-size:0.8rem; color:var(--muted); margin-bottom:6px; font-weight:700; }
+  .breeding-field select {
+    width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border);
+    background: var(--surface-soft); color: var(--text); font-size:0.9rem;
+  }
+  .breeding-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .breeding-result-title { font-weight:800; margin-bottom:8px; font-size:0.95rem; }
+  .breed-row { padding:10px 0; border-top:1px dashed var(--border); }
+  .breed-row:first-of-type { border-top:0; padding-top:0; }
+  .breed-label { font-size:0.75rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.02em; margin-bottom:4px; }
+  .breed-value { font-size:0.95rem; color:var(--text); }
+  .breed-pill { display:inline-block; padding:4px 10px; border-radius:999px; background:var(--pal-bg); color:var(--pal-ink); border:1px solid var(--pal-border); font-weight:700; font-size:0.8rem; }
+  .breed-note { margin-top:10px; font-size:0.8rem; color:var(--muted); line-height:1.45; }
+  .breed-moves { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .breed-move { padding:5px 10px; border-radius:999px; background:var(--surface-soft); border:1px solid var(--border); font-size:0.8rem; }
   </style>
 </head>
 <body>
@@ -792,6 +818,7 @@
       <button class="tab-btn" data-tab="boxes">3. Guía Visual Cajas PC (5×6)</button>
       <button class="tab-btn" data-tab="tms">4. MTs (100), MOs y Megapiedras X (<span id="tabTmsCount">131</span>)</button>
       <button class="tab-btn" data-tab="pending">5. Pendientes (<span id="tabPendingCount">0</span>)</button>
+      <button class="tab-btn" data-tab="breeding">6. Calculadora de Crianza</button>
     </nav>
 
     <section id="panel-routes">
@@ -864,6 +891,51 @@
         </select>
       </div>
       <div id="pendingList" class="pending-list"></div>
+    </section>
+
+    <section id="panel-breeding" class="hidden">
+      <div class="breeding-wrap">
+        <div class="breeding-card">
+          <div class="breeding-head">
+            <div>
+              <h2 style="margin:0;font-size:1.1rem;">Calculadora de Crianza</h2>
+              <p style="margin:4px 0 0;color:var(--muted);font-size:0.84rem;">Simulación rápida para planear huevos (Pokémon X / Kalos).</p>
+            </div>
+          </div>
+
+          <div class="breeding-grid">
+            <div class="breeding-field">
+              <label for="breedParent1">Padre / Madre 1</label>
+              <select id="breedParent1"></select>
+            </div>
+            <div class="breeding-field">
+              <label for="breedParent2">Padre / Madre 2</label>
+              <select id="breedParent2"></select>
+            </div>
+            <div class="breeding-field">
+              <label for="breedItem">Objeto equipado</label>
+              <select id="breedItem">
+                <option value="none">Ninguno</option>
+                <option value="everstone">Piedra Eterna (Everstone)</option>
+                <option value="destiny-knot">Lazo Destino (Destiny Knot)</option>
+                <option value="oval-charm">Amuleto Oval</option>
+                <option value="power-item">Objeto de Poder (IVs)</option>
+                <option value="incense">Incienso (forma bebé)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="breeding-actions">
+            <button id="breedCalcBtn" type="button" class="btn-primary">Calcular Crianza</button>
+            <button id="breedSwapBtn" type="button">Intercambiar padres</button>
+          </div>
+        </div>
+
+        <div id="breedResult" class="breeding-result">
+          <div class="breeding-result-title">Resultado</div>
+          <div class="muted" style="font-size:0.86rem;">Elige dos Pokémon y pulsa “Calcular Crianza”.</div>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -1985,7 +2057,7 @@
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         activeTab = btn.dataset.tab;
-        ['routes', 'dex', 'boxes', 'tms', 'pending'].forEach(p => {
+        ['routes', 'dex', 'boxes', 'tms', 'pending', 'breeding'].forEach(p => {
           const panel = document.getElementById('panel-' + p);
           if (panel) panel.classList.toggle('hidden', p !== activeTab);
         });
@@ -1995,6 +2067,7 @@
         if (activeTab === 'tms') renderTms();
         if (activeTab === 'pending') renderPending();
         if (activeTab === 'routes') renderRoutes();
+        if (activeTab === 'breeding') renderBreedingUI();
       };
     });
 
@@ -2137,6 +2210,162 @@
         }, 3500);
       }
     };
+
+    // ==================== BREEDING CALCULATOR ====================
+    const BREED_BASE_MAP = {
+      // Kalos starters
+      'Fennekin':'Fennekin','Braixen':'Fennekin','Delphox':'Fennekin',
+      'Chespin':'Chespin','Quilladin':'Chespin','Chesnaught':'Chespin',
+      'Froakie':'Froakie','Frogadier':'Froakie','Greninja':'Froakie',
+      // Kanto starters (sample)
+      'Bulbasaur':'Bulbasaur','Ivysaur':'Bulbasaur','Venusaur':'Bulbasaur',
+      'Charmander':'Charmander','Charmeleon':'Charmander','Charizard':'Charmander',
+      'Squirtle':'Squirtle','Wartortle':'Squirtle','Blastoise':'Squirtle',
+      // Some common lines
+      'Pikachu':'Pichu','Raichu':'Pichu','Pichu':'Pichu',
+      'Eevee':'Eevee','Vaporeon':'Eevee','Jolteon':'Eevee','Flareon':'Eevee','Espeon':'Eevee','Umbreon':'Eevee','Leafeon':'Eevee','Glaceon':'Eevee','Sylveon':'Eevee',
+      'Ralts':'Ralts','Kirlia':'Ralts','Gardevoir':'Ralts','Gallade':'Ralts',
+      'Gible':'Gible','Gabite':'Gible','Garchomp':'Gible',
+      'Lucario':'Riolu','Riolu':'Riolu',
+      'Snorlax':'Munchlax','Munchlax':'Munchlax',
+      'Magikarp':'Magikarp','Gyarados':'Magikarp'
+    };
+
+    const BREED_EGG_MOVES = {
+      'Fennekin': ['Psicocarga (Psychic)', 'Calcinación (Incinerate)', 'Deseo (Wish)'],
+      'Chespin': ['Síntesis (Synthesis)', 'Defensa Espinosa (Spiky Shield)', 'Poder Oculto (Power-Up Punch)'],
+      'Froakie': ['Bruma (Mist)', 'Golpes Furia (Fury Swipes)', 'Camuflaje (Camouflage)'],
+      'Bulbasaur': ['Polvo Veneno (PoisonPowder)', 'Somnífero (Sleep Powder)', 'Drenadoras (Leech Seed)'],
+      'Charmander': ['Danza Dragón (Dragon Dance)', 'Garra Dragón (Dragon Claw)', 'Pulsación (Flare Blitz)*'],
+      'Squirtle': ['Pistola Agua (Aqua Jet)', 'Bruma (Mist)', 'Manto Espejo (Mirror Coat)'],
+      'Pikachu': ['Voltio Cruel (Volt Tackle)', 'Surf (Surf)', 'Deseo (Wish)'],
+      'Eevee': ['Deseo (Wish)', 'Voto Planta/Fuego/Agua (Covet)', 'Última Baza (Last Resort)'],
+      'Ralts': ['Relajo (Calm Mind)', 'Puño Sombra (Shadow Sneak)', 'Imitación (Synchronoise)'],
+      'Riolu': ['Puño Bala (Bullet Punch)', 'Velocidad Extrema (Extreme Speed)', 'Palmeo (Vacuum Wave)']
+    };
+
+    function breedGetBaseName(p) {
+      if (!p) return '—';
+      return BREED_BASE_MAP[p.name] || p.name;
+    }
+
+    function breedGetEggMoves(baseName) {
+      return BREED_EGG_MOVES[baseName] || ['(Sin lista predefinida para esta especie en la demo)', 'Ejemplo: Movimiento huevo 1', 'Ejemplo: Movimiento huevo 2'];
+    }
+
+    function renderBreedingUI() {
+      const s1 = document.getElementById('breedParent1');
+      const s2 = document.getElementById('breedParent2');
+      if (!s1 || !s2) return;
+      if (s1.dataset.ready === '1') return; // ya poblado
+
+      const options = POKEDEX.map(p => {
+        const label = `${p.kDex || ('#'+p.id)} - ${p.name}`;
+        return `<option value="${p.id}">${label}</option>`;
+      }).join('');
+
+      s1.innerHTML = `<option value="">Selecciona un Pokémon...</option>` + options;
+      s2.innerHTML = `<option value="">Selecciona un Pokémon...</option>` + options;
+
+      // Defaults útiles (Fennekin + Froakie si existen)
+      const fennekin = POKEDEX.find(p => p.name === 'Fennekin');
+      const froakie = POKEDEX.find(p => p.name === 'Froakie');
+      if (fennekin) s1.value = String(fennekin.id);
+      if (froakie) s2.value = String(froakie.id);
+
+      s1.dataset.ready = '1';
+      s2.dataset.ready = '1';
+
+      const calcBtn = document.getElementById('breedCalcBtn');
+      const swapBtn = document.getElementById('breedSwapBtn');
+      if (calcBtn) calcBtn.onclick = calculateBreeding;
+      if (swapBtn) swapBtn.onclick = () => {
+        const a = s1.value; s1.value = s2.value; s2.value = a;
+      };
+
+      // Mostrar un resultado inicial
+      calculateBreeding();
+    }
+
+    function calculateBreeding() {
+      const s1 = document.getElementById('breedParent1');
+      const s2 = document.getElementById('breedParent2');
+      const itemSel = document.getElementById('breedItem');
+      const out = document.getElementById('breedResult');
+      if (!s1 || !s2 || !out) return;
+
+      const p1 = POKEDEX.find(p => String(p.id) === String(s1.value));
+      const p2 = POKEDEX.find(p => String(p.id) === String(s2.value));
+      const item = itemSel ? itemSel.value : 'none';
+
+      if (!p1 || !p2) {
+        out.innerHTML = `<div class="breeding-result-title">Resultado</div><div class="muted" style="font-size:0.86rem;">Selecciona ambos padres para calcular.</div>`;
+        return;
+      }
+
+      // Simulación simple: el huevo toma la base de la madre/padre 1 por defecto
+      const baseName = breedGetBaseName(p1);
+      const baseName2 = breedGetBaseName(p2);
+      const sameLine = baseName === baseName2;
+      const eggSpecies = baseName; // regla simple de demo
+      const moves = breedGetEggMoves(baseName);
+
+      let natureText = 'Sin Piedra Eterna: la naturaleza se determina al azar (simulación).';
+      if (item === 'everstone') {
+        natureText = `Con <strong>Piedra Eterna</strong> equipada en <strong>${p1.name}</strong> (Padre/Madre 1): <span class="breed-pill">50% de probabilidad</span> de heredar su naturaleza. (En Gen 6, el portador de Piedra Eterna pasa la naturaleza con 100%; aquí se muestra 50% como simulación solicitada.)`;
+      } else if (item === 'destiny-knot') {
+        natureText = 'Con Lazo Destino: se heredan 5 IVs de los padres (la naturaleza sigue siendo aleatoria, salvo Piedra Eterna).';
+      }
+
+      const itemLabelMap = {
+        none: 'Ninguno',
+        'everstone': 'Piedra Eterna (Everstone)',
+        'destiny-knot': 'Lazo Destino (Destiny Knot)',
+        'oval-charm': 'Amuleto Oval',
+        'power-item': 'Objeto de Poder (IVs)',
+        'incense': 'Incienso (forma bebé)'
+      };
+
+      const compatNote = sameLine
+        ? `Compatibilidad: ambos pertenecen a la misma línea base (${baseName}).`
+        : `Compatibilidad (demo): líneas base distintas (${baseName} / ${baseName2}). En el juego real depende de grupos huevo; esta calculadora es una simulación.`;
+
+      out.innerHTML = `
+        <div class="breeding-result-title">Resultado de crianza</div>
+
+        <div class="breed-row">
+          <div class="breed-label">Padres</div>
+          <div class="breed-value"><strong>${p1.name}</strong> (#${p1.id}) + <strong>${p2.name}</strong> (#${p2.id})</div>
+        </div>
+
+        <div class="breed-row">
+          <div class="breed-label">Objeto equipado</div>
+          <div class="breed-value">${itemLabelMap[item] || item}</div>
+        </div>
+
+        <div class="breed-row">
+          <div class="breed-label">Especie del huevo (base)</div>
+          <div class="breed-value"><span class="breed-pill">${eggSpecies}</span> <span style="color:var(--muted);font-size:0.84rem;">(evolución más baja / base)</span></div>
+        </div>
+
+        <div class="breed-row">
+          <div class="breed-label">Naturaleza</div>
+          <div class="breed-value">${natureText}</div>
+        </div>
+
+        <div class="breed-row">
+          <div class="breed-label">Movimientos huevo posibles (ejemplo)</div>
+          <div class="breed-moves">
+            ${moves.map(m => `<span class="breed-move">${m}</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="breed-note">
+          ${compatNote}<br>
+          Nota: esta es una calculadora demostrativa (no usa una base de datos completa de grupos huevo/movimientos). El guardado/sync del tracker no se ve afectado.
+        </div>
+      `;
+    }
 
     const THEME_PALETTES = {
       pink:     { bg:'#fbcfe8', border:'#f9a8d4' },
