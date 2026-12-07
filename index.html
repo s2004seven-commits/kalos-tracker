@@ -603,6 +603,51 @@
     .sync-status.ok { color:#16a34a; }
     .sync-status.err { color:#dc2626; }
     .sync-status.busy { color:#ca8a04; }
+    .save-indicator {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: var(--surface, #fff);
+      color: var(--muted, #475569);
+      border: 1px solid var(--border, #cbd5e1);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      box-shadow: 0 8px 18px rgba(15,23,42,.12);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity .2s ease, transform .2s ease;
+      z-index: 1200;
+      pointer-events: none;
+    }
+    .save-indicator.saved, .save-indicator.saving, .save-indicator.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .save-indicator.saved { border-color: #86efac; }
+    .save-indicator.saving { border-color: #fcd34d; }
+    .save-indicator.err { border-color: #fca5a5; color: #b91c1c; opacity: 1; transform: translateY(0); }
+    .sync-boot-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,.18);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 18px;
+      z-index: 1300;
+    }
+    .sync-boot-overlay.show { display: flex; }
+    .sync-boot-card {
+      background: var(--surface, #fff);
+      color: var(--text, #0f172a);
+      border: 1px solid var(--border, #cbd5e1);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(15,23,42,.18);
+    }
     .sync-dot { width:8px; height:8px; border-radius:50%; background:#94a3b8; display:inline-block; flex-shrink:0; }
     .sync-dot.ok { background:#16a34a; }
     .sync-dot.err { background:#dc2626; }
@@ -1017,6 +1062,10 @@
   </div>
 
   <div class="toast" id="toast"></div>
+  <div id="saveIndicator" class="save-indicator" aria-live="polite">Guardado automático activo</div>
+  <div id="syncBootOverlay" class="sync-boot-overlay" aria-hidden="true">
+    <div class="sync-boot-card">Sincronizando datos con Gist...</div>
+  </div>
 
   
   <!-- Team picker modal -->
@@ -1205,18 +1254,44 @@
       return { version: 1, updatedAt: state.updatedAt || 0, exportedAt: new Date().toISOString(), state: { ...state, updatedAt: state.updatedAt || 0 } };
     }
     function _isPlainObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
+    function _mergeTeamArrays(localTeam, remoteTeam) {
+      const a = Array.isArray(localTeam) ? localTeam : [];
+      const b = Array.isArray(remoteTeam) ? remoteTeam : [];
+      const out = Array.from({length:6}, (_,i) => {
+        const av = (typeof a[i] === 'number' && Number.isFinite(a[i])) ? a[i] : null;
+        const bv = (typeof b[i] === 'number' && Number.isFinite(b[i])) ? b[i] : null;
+        if (av === bv) return av;
+        if (av == null) return bv;
+        if (bv == null) return av;
+        return av; // conflicto igual-timestamp: conservar local por seguridad
+      });
+      const aCount = a.filter(v => typeof v === 'number' && Number.isFinite(v)).length;
+      const bCount = b.filter(v => typeof v === 'number' && Number.isFinite(v)).length;
+      // Si uno está vacío y el otro no, conservar el no vacío
+      if (aCount === 0 && bCount > 0) return out.map((_,i)=>(typeof b[i]==='number'&&Number.isFinite(b[i]))?b[i]:null);
+      if (bCount === 0 && aCount > 0) return out.map((_,i)=>(typeof a[i]==='number'&&Number.isFinite(a[i]))?a[i]:null);
+      return out;
+    }
     function mergeStates(localState, remoteState) {
-      const localTs = Number(localState.updatedAt || 0);
-      const remoteTs = Number(remoteState.updatedAt || 0);
+      const localTs = Number(localState && localState.updatedAt || 0);
+      const remoteTs = Number(remoteState && remoteState.updatedAt || 0);
       if (remoteTs !== localTs) {
-        const winner = remoteTs > localTs ? remoteState : localState;
-        const merged = { ...localState, ...winner };
+        const winner = remoteTs > localTs ? (remoteState || {}) : (localState || {});
+        const merged = { ...(localState || {}), ...(remoteState || {}), ...winner };
         merged.updatedAt = Math.max(localTs, remoteTs);
+        // Seguridad: si winner trae team inválido, conservar el otro si es válido
+        const wt = winner.team;
+        const lt = localState && localState.team;
+        const rt = remoteState && remoteState.team;
+        if (!Array.isArray(wt)) {
+          if (Array.isArray(lt) || Array.isArray(rt)) merged.team = _mergeTeamArrays(lt, rt);
+        }
         return merged;
       }
-      const merged = { ...localState, ...remoteState };
+      const merged = { ...(localState || {}), ...(remoteState || {}) };
       const keys = new Set([...Object.keys(localState || {}), ...Object.keys(remoteState || {})]);
       for (const k of keys) {
+        if (k === 'team') { merged.team = _mergeTeamArrays(localState && localState.team, remoteState && remoteState.team); continue; }
         const a = localState ? localState[k] : undefined;
         const b = remoteState ? remoteState[k] : undefined;
         if (_isPlainObj(a) || _isPlainObj(b)) {
@@ -2719,6 +2794,18 @@
       }
     }
 
+    function setBootSyncLock(locked, msg) {
+      const overlay = document.getElementById('syncBootOverlay');
+      if (overlay) {
+        overlay.classList.toggle('show', !!locked);
+        overlay.setAttribute('aria-hidden', locked ? 'false' : 'true');
+        const card = overlay.querySelector('.sync-boot-card');
+        if (card && msg) card.textContent = msg;
+      }
+      // El overlay cubre la pantalla y bloquea clics mientras está activo.
+      document.body.style.overflow = locked ? 'hidden' : '';
+    }
+
     loadState();
     normalizeTmSync();
     normalizeTeam();
@@ -2729,8 +2816,23 @@
     initSyncUI();
     (async () => {
       if (syncConfigured()) {
-        const res = await pullFromGist();
-        if (res && !res.error && !res.skipped) { normalizeTmSync(); normalizeTeam(); saveState({ skipTouch: true }); applyTheme(); renderAll(); }
+        setBootSyncLock(true, 'Sincronizando datos con Gist...');
+        setSyncStatus('busy', 'Sync: sincronizando datos...');
+        try {
+          const res = await pullFromGist();
+          if (res && !res.error && !res.skipped) {
+            normalizeTmSync();
+            normalizeTeam();
+            saveState({ skipTouch: true });
+            applyTheme();
+            renderAll();
+          }
+        } catch (e) {
+          console.warn('Error en sync inicial:', e);
+          setSyncStatus('err', 'Sync error al iniciar: ' + (e && e.message ? e.message : e));
+        } finally {
+          setBootSyncLock(false);
+        }
       } else {
         updateSyncStatusIdle();
       }
