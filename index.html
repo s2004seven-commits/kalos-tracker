@@ -16,8 +16,16 @@
       --primary-dark: #0369a1;
       --success: #16a34a;
       --success-bg: #dcfce7;
+      --success-border: #86efac;
+      --success-text: #166534;
       --warn: #d97706;
       --warn-bg: #fef3c7;
+      --warn-border: #fcd34d;
+      --warn-text: #92400e;
+      --pending-bg: #e2e8f0;
+      --pending-text: #334155;
+      --info-bg: #e0f2fe;
+      --info-text: #0369a1;
       --x-badge: #1d4ed8;
     }
     * { box-sizing: border-box; }
@@ -168,12 +176,12 @@
     }
     .gym-pill.earned {
       background: var(--success-bg);
-      border-color: #86efac;
+      border-color: var(--success-border);
       color: #14532d;
     }
     .later-box {
-      background: #fffbeb;
-      border: 1px solid #fde68a;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
       border-radius: 12px;
       padding: 10px 12px;
       margin-bottom: 12px;
@@ -181,7 +189,7 @@
     .later-title {
       font-size: 0.84rem;
       font-weight: 700;
-      color: #92400e;
+      color: var(--warn-text);
       margin-bottom: 6px;
       display: flex;
       justify-content: space-between;
@@ -193,8 +201,8 @@
       gap: 6px;
     }
     .later-chip {
-      background: #fff;
-      border: 1px solid #fcd34d;
+      background: var(--surface);
+      border: 1px solid var(--warn-border);
       border-radius: 8px;
       padding: 4px 9px;
       font-size: 0.8rem;
@@ -250,8 +258,8 @@
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
     .route-card.done {
-      border-color: #86efac;
-      background: #f8fffb;
+      border-color: var(--success-border);
+      background: var(--success-bg);
     }
     .route-head {
       display: flex;
@@ -267,8 +275,8 @@
     }
     .route-num {
       display: inline-block;
-      background: #e0f2fe;
-      color: #0369a1;
+      background: var(--info-bg);
+      color: var(--info-text);
       font-size: 0.76rem;
       font-weight: 800;
       padding: 2px 7px;
@@ -281,16 +289,18 @@
       font-weight: 700;
       padding: 3px 9px;
       border-radius: 999px;
-      background: #e2e8f0;
-      color: #334155;
+      background: var(--pending-bg);
+      color: var(--pending-text);
     }
     .status-pill.done {
       background: var(--success-bg);
-      color: #15803d;
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
     }
     .status-pill.later {
       background: var(--warn-bg);
-      color: #b45309;
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
     }
     .route-req {
       font-size: 0.82rem;
@@ -318,8 +328,8 @@
     }
     .poke-chip.caught {
       background: var(--success-bg);
-      border-color: #86efac;
-      color: #14532d;
+      border-color: var(--success-border);
+      color: var(--success-text);
     }
     .poke-chip img {
       width: 26px;
@@ -340,14 +350,18 @@
     }
     .progress-track {
       width: 100%;
-      height: 7px;
-      background: #e2e8f0;
+      height: 10px;
+      background: color-mix(in srgb, var(--border) 65%, var(--surface));
+      border: 1px solid var(--border);
       border-radius: 999px;
       overflow: hidden;
     }
     .progress-fill {
       height: 100%;
-      background: var(--primary);
+      background: var(--pal-border);
+      border-radius: 999px;
+      box-shadow: inset 0 0 0 1px rgba(15,23,42,0.18);
+      filter: saturate(1.15) brightness(0.88);
       transition: width 0.2s ease;
     }
     .progress-fill.done { background: var(--success); }
@@ -371,8 +385,8 @@
       gap: 10px;
     }
     .dex-card.living {
-      border-color: #86efac;
-      background: #f0fdf4;
+      border-color: var(--success-border);
+      background: var(--success-bg);
     }
     .dex-card img {
       width: 48px;
@@ -449,7 +463,7 @@
     .pc-slot.filled {
       opacity: 1;
       background: var(--success-bg);
-      border-color: #4ade80;
+      border-color: var(--success-border);
     }
     .pc-slot img {
       width: 30px;
@@ -472,14 +486,14 @@
       cursor: pointer;
     }
     .tm-card.done {
-      background: #f0fdf4;
-      border-color: #86efac;
+      background: var(--success-bg);
+      border-color: var(--success-border);
     }
     .tm-code {
       font-weight: 800;
       font-size: 0.78rem;
-      background: #e0f2fe;
-      color: #0369a1;
+      background: var(--info-bg);
+      color: var(--info-text);
       padding: 3px 7px;
       border-radius: 6px;
       flex-shrink: 0;
@@ -544,8 +558,8 @@
       cursor: pointer;
     }
     .check-item.checked {
-      background: #f0fdf4;
-      border-color: #86efac;
+      background: var(--success-bg);
+      border-color: var(--success-border);
     }
     .check-item input[type="checkbox"] {
       width: 18px;
@@ -594,7 +608,7 @@
     .pending-items { display:flex; flex-direction:column; gap:8px; }
     .pending-empty { background:var(--surface); border:1px dashed var(--border); border-radius:14px; padding:24px; text-align:center; color:var(--muted); font-weight:600; }
     .pending-section-label { font-size:0.78rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; margin:6px 0 2px; }
-    .progress-pill { font-size:0.76rem; font-weight:700; padding:4px 10px; border-radius:999px; background:#e2e8f0; color:#334155; }
+    .progress-pill { font-size:0.76rem; font-weight:700; padding:4px 10px; border-radius:999px; background:var(--pending-bg); color:var(--pending-text); }
     @media (max-width: 640px) {
       .app-wrap { padding: 10px; }
       .modal-card { max-height: 92vh; }
@@ -620,8 +634,10 @@
     .sync-status.busy { color:#ca8a04; }
     .save-indicator {
       position: fixed;
-      right: 16px;
-      bottom: 16px;
+      top: 14px;
+      left: 50%;
+      right: auto;
+      bottom: auto;
       background: var(--surface, #fff);
       color: var(--muted, #475569);
       border: 1px solid var(--border, #cbd5e1);
@@ -631,16 +647,16 @@
       font-weight: 600;
       box-shadow: 0 8px 18px rgba(15,23,42,.12);
       opacity: 0;
-      transform: translateY(6px);
+      transform: translate(-50%, -8px);
       transition: opacity .2s ease, transform .2s ease;
       z-index: 1200;
       pointer-events: none;
     }
     .save-indicator.saved, .save-indicator.saving, .save-indicator.show {
       opacity: 1;
-      transform: translateY(0);
+      transform: translate(-50%, 0);
     }
-    .save-indicator.saved { border-color: #86efac; }
+    .save-indicator.saved { border-color: var(--success-border); }
     .save-indicator.saving { border-color: #fcd34d; }
     .save-indicator.err { border-color: #fca5a5; color: #b91c1c; opacity: 1; transform: translateY(0); }
     .sync-boot-overlay {
@@ -676,6 +692,9 @@
     .sync-field input { width:100%; background:#fff; color:#0f172a; border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; font-size:0.85rem; }
     .sync-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center; }
     .sync-note { margin-top:8px; font-size:0.75rem; color:#475569; line-height:1.4; }
+    .options-grid { display:grid; grid-template-columns:1fr; gap:8px; }
+    @media (min-width:700px){ .options-grid { grid-template-columns:1fr 1fr; } }
+    .options-panel select { width:100%; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:0.85rem; min-height:44px; }
   /* === Theme / Palette === */
   :root {
     --pal-bg: #bae6fd;
@@ -693,26 +712,34 @@
   body.theme-dark {
     --bg:#0f172a; --surface:#1e293b; --surface-soft:#243247; --border:#334155;
     --text:#f8fafc; --muted:#94a3b8;
+    --success-bg:#14532d; --success-border:#166534; --success-text:#86efac;
+    --warn-bg:#422006; --warn-border:#854d0e; --warn-text:#fcd34d;
+    --pending-bg:#334155; --pending-text:#e2e8f0;
+    --info-bg:#0c4a6e; --info-text:#bae6fd;
     color: var(--text); background: var(--bg);
   }
   body.theme-dark .sync-panel { background:#1e293b; border-color:#334155; }
-  body.theme-dark .sync-field input { background:#0f172a; color:#f8fafc; border-color:#334155; }
+  body.theme-dark .sync-field input, body.theme-dark .sync-field select { background:#0f172a; color:#f8fafc; border-color:#334155; }
   body.theme-dark .sync-field label, body.theme-dark .sync-note { color:#94a3b8; }
 
   /* Ultra oscuro */
   body.theme-ultra {
     --bg:#000000; --surface:#0a0a0a; --surface-soft:#111111; --border:#262626;
     --text:#f8fafc; --muted:#a3a3a3;
+    --success-bg:#052e16; --success-border:#166534; --success-text:#86efac;
+    --warn-bg:#2a1600; --warn-border:#854d0e; --warn-text:#fcd34d;
+    --pending-bg:#262626; --pending-text:#e5e5e5;
+    --info-bg:#082f49; --info-text:#bae6fd;
     color: var(--text); background: var(--bg);
   }
   body.theme-ultra .sync-panel { background:#0a0a0a; border-color:#262626; }
-  body.theme-ultra .sync-field input { background:#000; color:#f8fafc; border-color:#262626; }
+  body.theme-ultra .sync-field input, body.theme-ultra .sync-field select { background:#000; color:#f8fafc; border-color:#262626; }
 
   /* Aplicación de acento (solo paleta) */
   button.btn-primary { background: var(--pal-bg) !important; color: var(--pal-ink) !important; border-color: var(--pal-border) !important; }
   button.btn-primary:hover { background: var(--pal-border) !important; }
   .tab-btn.active { background: var(--pal-bg) !important; color: var(--pal-ink) !important; border-color: var(--pal-border) !important; }
-  .progress-fill { background: var(--pal-border) !important; }
+  .progress-fill { background: var(--pal-border) !important; filter: saturate(1.15) brightness(0.88); }
   input[type="checkbox"] { accent-color: var(--pal-border); }
   .check-item.checked { border-color: var(--pal-border); }
   .tm-card.done { border-color: var(--pal-border); }
@@ -819,30 +846,45 @@
       <div class="title-row">
         <h1>Kalos 100% Tracker <span class="badge-x">Pokémon X</span></h1>
         <div class="controls-row">
-          <select id="kalosStarterSelect" title="Inicial de Kalos">
-            <option value="all">Inicial Kalos: Todos</option>
-            <option value="chespin">Inicial: Chespin</option>
-            <option value="fennekin">Inicial: Fennekin</option>
-            <option value="froakie">Inicial: Froakie</option>
-          </select>
-          <select id="kantoStarterSelect" title="Inicial de Kanto">
-            <option value="all">Inicial Kanto: Todos</option>
-            <option value="bulbasaur">Kanto: Bulbasaur</option>
-            <option value="charmander">Kanto: Charmander</option>
-            <option value="squirtle">Kanto: Squirtle</option>
-          </select>
-          <button id="btnGen6Only" type="button">Solo Regional (6.ª Gen)</button>
-          <button id="btnExport" type="button">Exportar JSON</button>
-          <button id="btnImport" type="button">Importar JSON</button>
-          <input type="file" id="importFile" accept=".json" class="hidden" aria-label="Importar archivo JSON de respaldo" />
-          <button id="btnReset" type="button" class="btn-danger">Reiniciar</button>
           <div class="sync-bar">
             <button id="themeToggleBtn" type="button" title="Tema y colores">🎨 Tema</button>
             <button id="syncToggleBtn" type="button" title="Configurar sincronización con GitHub Gist">⚙️ Sync</button>
+            <button id="optionsToggleBtn" type="button" title="Opciones">⚙️ Opciones</button>
             <span id="syncDot" class="sync-dot"></span>
             <span id="syncStatus" class="sync-status">Sync: sin configurar</span>
           </div>
         </div>
+      </div>
+      <div id="optionsPanel" class="sync-panel options-panel" aria-hidden="true">
+        <h3>Opciones</h3>
+        <div class="options-grid">
+          <div class="sync-field">
+            <label for="kalosStarterSelect">Inicial de Kalos</label>
+            <select id="kalosStarterSelect" title="Inicial de Kalos">
+              <option value="all">Todos</option>
+              <option value="chespin">Chespin</option>
+              <option value="fennekin">Fennekin</option>
+              <option value="froakie">Froakie</option>
+            </select>
+          </div>
+          <div class="sync-field">
+            <label for="kantoStarterSelect">Inicial de Kanto</label>
+            <select id="kantoStarterSelect" title="Inicial de Kanto">
+              <option value="all">Todos</option>
+              <option value="bulbasaur">Bulbasaur</option>
+              <option value="charmander">Charmander</option>
+              <option value="squirtle">Squirtle</option>
+            </select>
+          </div>
+        </div>
+        <div class="sync-actions">
+          <button id="btnGen6Only" type="button">Solo Regional (6.ª Gen)</button>
+          <button id="btnExport" type="button">Exportar JSON</button>
+          <button id="btnImport" type="button">Importar JSON</button>
+          <button id="btnReset" type="button" class="btn-danger">Reiniciar</button>
+          <input type="file" id="importFile" accept=".json" class="hidden" aria-label="Importar archivo JSON de respaldo" />
+        </div>
+        <div class="sync-note">Los selectores y herramientas se movieron aquí para dejar la barra superior más limpia.</div>
       </div>
       <div id="syncPanel" class="sync-panel" aria-hidden="true">
         <h3>Sincronización con GitHub Gist (PC ↔ Celular)</h3>
@@ -857,16 +899,14 @@
           </div>
         </div>
         <div class="sync-actions">
-          <button id="syncSaveCfgBtn" type="button">Guardar y sincronizar</button>
+          <button id="syncSaveCfgBtn" type="button" class="btn-primary">Guardar config y sincronizar</button>
           <button id="syncNowBtn" type="button">Sincronizar ahora</button>
-          <button id="syncPullBtn" type="button">Forzar descarga (Gist → aquí)</button>
+          <button id="syncPullBtn" type="button">Descargar de Gist</button>
           <button id="syncClearCfgBtn" type="button" class="btn-danger">Quitar configuración</button>
         </div>
-        <div class="sync-note">
-          Tu token se guarda solo en este dispositivo (localStorage). El progreso se guarda en local y se sube al Gist en segundo plano.
-          Si no hay internet, los cambios quedan en local y se reintentan al volver la conexión.
-        </div>
+        <p class="sync-note">El token se guarda solo en este navegador (localStorage). Crea un Gist privado y copia su ID.</p>
       </div>
+    </header>
 
       <div class="stats-grid">
         <div class="stat-card">
@@ -902,7 +942,7 @@
         </div>
         <div class="later-chips" id="laterChips"></div>
       </div>
-    </header>
+
 
     <nav class="tabs-bar">
       <button class="tab-btn active" data-tab="routes">1. Rutas y Zonas (<span id="tabZonesCount">56</span>)</button>
@@ -1447,6 +1487,15 @@
       clearTimeout(_syncTimer);
       _syncTimer = setTimeout(() => { if (!navigator.onLine) { updateSyncStatusIdle(); return; } pushToGist(); }, typeof delay === "number" ? delay : SYNC_DEBOUNCE_MS);
     }
+    function initOptionsUI() {
+      const btn = document.getElementById('optionsToggleBtn');
+      const panel = document.getElementById('optionsPanel');
+      if (btn && panel) btn.addEventListener('click', () => {
+        const open = panel.classList.toggle('open');
+        panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+      });
+    }
+
     function initSyncUI() {
       const cfg = loadSyncConfig();
       const idEl = document.getElementById("gistIdInput");
@@ -2896,6 +2945,7 @@
     initThemeUI();
     initTeamUI();
     initSyncUI();
+    initOptionsUI();
     initDelegation();
     (async () => {
       if (syncConfigured()) {
