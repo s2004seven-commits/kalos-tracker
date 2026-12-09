@@ -310,6 +310,7 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 8px;
+      flex-wrap: wrap;
     }
     .route-title {
       font-weight: 800;
@@ -347,6 +348,11 @@
       background: var(--warn-bg);
       color: var(--warn-text);
       border: 1px solid var(--warn-border);
+    }
+    .status-pill.exclusive {
+      background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
     }
     .route-req {
       font-size: 0.82rem;
@@ -1230,7 +1236,7 @@
           <option value="Cascada">Requiere Cascada</option>
           <option value="Post-Liga">Post-Liga</option>
         </select>
-        <button id="btnOnlyExclusive" type="button" title="Mostrar solo lo exclusivo de la edición activa">Solo exclusivos de <span id="onlyExclusiveLabel">X</span></button>
+        <button id="btnOnlyExclusive" type="button" aria-pressed="false" title="Ver solo zonas con contenido exclusivo de la edición activa">Solo exclusivos</button>
       </div>
       <div class="routes-grid" id="routesGrid"></div>
     </section>
@@ -2011,9 +2017,11 @@
       if (exBtn) {
         exBtn.style.display = isKalosEdition ? '' : 'none';
         exBtn.classList.toggle('btn-active', !!state.onlyExclusive);
+        exBtn.setAttribute('aria-pressed', state.onlyExclusive ? 'true' : 'false');
+        exBtn.title = gd.edition
+          ? `Ver solo zonas con contenido exclusivo de Pokémon ${gd.edition}`
+          : 'Ver solo zonas con contenido exclusivo de la edición activa';
       }
-      const exLabel = document.getElementById('onlyExclusiveLabel');
-      if (exLabel) exLabel.textContent = gd.edition || '';
       const kalosSel = document.getElementById('kalosStarterSelect');
       const kantoSel = document.getElementById('kantoStarterSelect');
       if (kalosSel && kalosSel.closest('.sync-field')) kalosSel.closest('.sync-field').style.display = isKalosEdition ? '' : 'none';
@@ -2577,25 +2585,28 @@
       return _versionTagFromText(...parts) === tag;
     }
 
+    // Contenido real de la zona (la edición activa ya oculta lo ajeno).
     function getListedItems(loc) {
-      const items = getVisibleItems(loc);
-      if (!state.onlyExclusive) return items;
-      return items.filter(it => isEditionExclusive(it.text, it.note, it.method));
+      return getVisibleItems(loc);
     }
 
     function getListedMons(loc) {
-      const mons = getVisibleMons(loc);
-      if (!state.onlyExclusive) return mons;
-      return mons.filter(m => isEditionExclusive(m.name, m.method, m.note, m.loc));
+      return getVisibleMons(loc);
     }
 
-    function getProgressForLists(items, mons) {
-      const total = items.length + mons.length;
-      if (total === 0) return { doneCount: 0, totalCount: 0, isComplete: false, isEmpty: true };
-      let done = 0;
-      items.forEach(it => { if (isItemDone(it)) done++; });
-      mons.forEach(m => { if (state.speciesCaught[m.id]) done++; });
-      return { doneCount: done, totalCount: total, isComplete: done === total, isEmpty: false };
+    // Subconjunto exclusivo de la edición activa, sin alterar el total real.
+    function getExclusiveItems(loc) {
+      return getVisibleItems(loc).filter(it => isEditionExclusive(it.text, it.note, it.method));
+    }
+
+    function getExclusiveMons(loc) {
+      return getVisibleMons(loc).filter(m => isEditionExclusive(m.name, m.method, m.note, m.loc));
+    }
+
+    function hasEditionExclusive(loc) {
+      const tag = getActiveVersionTag();
+      if (!tag) return false;
+      return getExclusiveItems(loc).length + getExclusiveMons(loc).length > 0;
     }
 
     function getZoneProgress(loc) {
@@ -2664,7 +2675,16 @@
       const gameSel = document.getElementById('gameSelect');
       if (gameSel) gameSel.value = activeGameId;
       const btnEx = document.getElementById('btnOnlyExclusive');
-      if (btnEx) btnEx.classList.toggle('btn-active', !!state.onlyExclusive);
+      if (btnEx) {
+        btnEx.classList.toggle('btn-active', !!state.onlyExclusive);
+        btnEx.setAttribute('aria-pressed', state.onlyExclusive ? 'true' : 'false');
+        if (getActiveVersionTag()) {
+          const exZones = LOCATIONS.filter(hasEditionExclusive).length;
+          btnEx.textContent = `Solo exclusivos (${exZones})`;
+        } else {
+          btnEx.textContent = 'Solo exclusivos';
+        }
+      }
       const btnGen6 = document.getElementById('btnGen6Only');
       if (btnGen6) {
         btnGen6.classList.toggle('btn-active', !!state.gen6Only);
@@ -2755,13 +2775,11 @@
       const statusF = document.getElementById('routeStatusFilter').value;
       const reqF = document.getElementById('routeReqFilter').value;
       const exclusiveView = !!state.onlyExclusive && !!getActiveVersionTag();
-      const progressFor = (loc) => exclusiveView
-        ? getProgressForLists(getListedItems(loc), getListedMons(loc))
-        : getZoneProgress(loc);
+      const progressFor = (loc) => getZoneProgress(loc);
 
       const list = LOCATIONS.filter(loc => {
         const p = progressFor(loc);
-        if (exclusiveView && p.totalCount === 0) return false;
+        if (exclusiveView && !hasEditionExclusive(loc)) return false;
         const isLater = !!state.zonesLater[loc.id] && !p.isComplete;
         if (statusF === 'done' && !p.isComplete) return false;
         if (statusF === 'pending' && (p.isComplete || isLater)) return false;
@@ -2782,16 +2800,18 @@
         const p = progressFor(loc);
         const isLater = !!state.zonesLater[loc.id] && !p.isComplete;
         const pct = Math.round((p.doneCount / p.totalCount) * 100);
-        const vMons = getListedMons(loc);
+        const vMons = exclusiveView ? getExclusiveMons(loc) : getVisibleMons(loc);
+        const exCount = getExclusiveItems(loc).length + getExclusiveMons(loc).length;
 
         let statusHtml = `<span class="status-pill">Pendiente</span>`;
         if (p.isComplete) statusHtml = `<span class="status-pill done">Completada</span>`;
         else if (isLater) statusHtml = `<span class="status-pill later">Más tarde</span>`;
+        if (exCount > 0) statusHtml += `<span class="status-pill exclusive">${exCount} exclusivo${exCount === 1 ? '' : 's'}</span>`;
 
         let monsHtml = '';
         if (vMons.length === 0) {
           const emptyMonsMsg = exclusiveView
-            ? 'Sin exclusivos de esta edición en esta zona'
+            ? 'Sin Pokémon exclusivos; los objetos están en el checklist'
             : (state.gen6Only && loc.mons.length > 0 ? 'Sin Pokémon de 6.ª Gen en esta zona' : 'Zona de paso / sin encuentros salvajes');
           monsHtml = `<span class="empty-note">${emptyMonsMsg}</span>`;
         } else {
@@ -2856,8 +2876,10 @@
       const visibleMons = hideCompletedInModal ? vMons.filter(m => !state.speciesCaught[m.id]) : vMons;
       const doneItemsCount = vItems.filter(it => isItemDone(it)).length;
       const doneMonsCount = vMons.filter(m => !!state.speciesCaught[m.id]).length;
+      const versionTag = getActiveVersionTag();
+      const exHere = versionTag ? getExclusiveItems(loc).length + getExclusiveMons(loc).length : 0;
       const viewNote = [
-        state.onlyExclusive ? 'Solo exclusivos de la edición' : null,
+        exHere > 0 ? `${exHere} exclusivo${exHere === 1 ? '' : 's'} de Pokémon ${versionTag.toUpperCase()}` : null,
         hideCompletedInModal ? 'solo pendientes' : null
       ].filter(Boolean).join(' · ') || 'Mostrando todo';
 
@@ -3355,8 +3377,8 @@
         return;
       }
       clearTimeout(completeAllArmedTimer);
-      const vItems = state.onlyExclusive ? getListedItems(loc) : getVisibleItems(loc);
-      const vMons = state.onlyExclusive ? getListedMons(loc) : getVisibleMons(loc);
+      const vItems = getVisibleItems(loc);
+      const vMons = getVisibleMons(loc);
       if (vItems.length === 0 && vMons.length === 0) {
         state.zonesVisited[loc.id] = true;
       }
@@ -3370,8 +3392,7 @@
       renderAll();
       openLocationModal(loc.id);
       resetCompleteAllButton();
-      const toastPrefix = state.onlyExclusive ? 'Exclusivos marcados: ' : 'Zona completada al 100%: ';
-      showToast(toastPrefix + loc.name);
+      showToast('Zona completada al 100%: ' + loc.name);
     };
 
     document.getElementById('btnExport').onclick = () => {
