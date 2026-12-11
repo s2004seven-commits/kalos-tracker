@@ -7739,34 +7739,39 @@
       });
     }
 
-    let _emeraldToolsInterval = null;
-    try {
-      loadState();
-      applyActiveGameData();
-      normalizeTmSync();
-      normalizeTeam();
-      applyTheme();
-      renderAll();
-      initTopStripToggle();
-      initThemeUI();
-      initTeamUI();
-      initSyncUI();
-      initDelegation();
-      if (_emeraldToolsInterval) clearInterval(_emeraldToolsInterval);
-      _emeraldToolsInterval = setInterval(() => { if (activeGameId === 'emerald') renderEmeraldTools(); }, 60000);
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && activeGameId === 'emerald') renderEmeraldTools();
-      });
-    } catch (e) {
-      console.error('Error crítico al iniciar tracker:', e);
+    function applySyncHashFromUrl() {
       try {
-        const msg = document.createElement('div');
-        msg.style.cssText = 'padding:16px;margin:16px;border:2px solid #c00;border-radius:10px;background:#fff3f3;color:#900;font:14px/1.4 sans-serif;white-space:pre-wrap';
-        msg.textContent = 'Error al iniciar la app. Revisa la consola (F12).\n' + (e && (e.stack || e.message || String(e)));
-        (document.body || document.documentElement).appendChild(msg);
-      } catch (_) {}
+        const h = String(location.hash || '');
+        if (!h.startsWith('#sync=')) return false;
+        const raw = h.slice(6).trim();
+        try {
+          if (window.history && typeof window.history.replaceState === 'function') {
+            window.history.replaceState(null, '', location.pathname + location.search);
+          }
+        } catch (_) {}
+        if (!raw) return false;
+        let b64 = decodeURIComponent(raw).replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const jsonStr = decodeURIComponent(escape(atob(b64)));
+        const parsed = JSON.parse(jsonStr);
+        const token = String((parsed && parsed.token) || '').trim();
+        const gistId = String((parsed && parsed.gistId) || '').trim();
+        if (!token || !gistId || token === 'TU_TOKEN' || gistId === 'TU_GIST_ID') return false;
+        saveSyncConfig({ gistId, token });
+        const idEl = document.getElementById('gistIdInput');
+        const tokEl = document.getElementById('gistTokenInput');
+        if (idEl) idEl.value = gistId;
+        if (tokEl) tokEl.value = token;
+        updateSyncStatusIdle();
+        showToast('Sync configurado automáticamente');
+        return true;
+      } catch (e) {
+        console.warn('No se pudo leer #sync= del enlace:', e);
+        return false;
+      }
     }
-    (async () => {
+
+    async function runInitialGistSync() {
       if (syncConfigured()) {
         setBootSyncLock(true, 'Sincronizando datos con Gist...');
         setSyncStatus('busy', 'Sync: sincronizando datos...');
@@ -7791,7 +7796,40 @@
       } else {
         updateSyncStatusIdle();
       }
-    })();
+    }
+
+    let _emeraldToolsInterval = null;
+    try {
+      loadState();
+      applyActiveGameData();
+      normalizeTmSync();
+      normalizeTeam();
+      applyTheme();
+      renderAll();
+      applySyncHashFromUrl();
+      initTopStripToggle();
+      initThemeUI();
+      initTeamUI();
+      initSyncUI();
+      initDelegation();
+      window.addEventListener('hashchange', () => {
+        if (applySyncHashFromUrl()) runInitialGistSync();
+      });
+      if (_emeraldToolsInterval) clearInterval(_emeraldToolsInterval);
+      _emeraldToolsInterval = setInterval(() => { if (activeGameId === 'emerald') renderEmeraldTools(); }, 60000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && activeGameId === 'emerald') renderEmeraldTools();
+      });
+    } catch (e) {
+      console.error('Error crítico al iniciar tracker:', e);
+      try {
+        const msg = document.createElement('div');
+        msg.style.cssText = 'padding:16px;margin:16px;border:2px solid #c00;border-radius:10px;background:#fff3f3;color:#900;font:14px/1.4 sans-serif;white-space:pre-wrap';
+        msg.textContent = 'Error al iniciar la app. Revisa la consola (F12).\n' + (e && (e.stack || e.message || String(e)));
+        (document.body || document.documentElement).appendChild(msg);
+      } catch (_) {}
+    }
+    runInitialGistSync();
   </script>
 </body>
 </html>
