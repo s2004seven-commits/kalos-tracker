@@ -1,24 +1,39 @@
 {
+  "id": "./",
   "name": "PokéTracker",
   "short_name": "PokéTracker",
   "description": "Guía y tracker 100% de rutas, Pokédex, objetos y MTs para Pokémon Esmeralda, X y Y.",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
-  "background_color": "#0b1220",
-  "theme_color": "#059669",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#f4f6fa",
+  "theme_color": "#f4f6fa",
   "icons": [
     {
       "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

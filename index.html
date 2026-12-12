@@ -2,10 +2,12 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>PokéTracker</title>
-  <meta name="theme-color" content="#059669" />
+  <meta name="theme-color" id="metaThemeColor" content="#f4f6fa" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PokéTracker" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
@@ -84,7 +86,7 @@
     .app-wrap {
       max-width: 1480px;
       margin: 0 auto;
-      padding: 12px 16px 28px;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     }
 
     /* === Topbar === */
@@ -1426,8 +1428,8 @@
     .sync-status.busy { color: #ca8a04; }
     .save-indicator {
       position: fixed;
-      left: 14px;
-      bottom: 14px;
+      left: max(14px, env(safe-area-inset-left));
+      bottom: max(14px, env(safe-area-inset-bottom));
       background: color-mix(in srgb, var(--surface) 94%, transparent);
       color: var(--muted);
       border: 1px solid var(--border);
@@ -1615,7 +1617,7 @@
     }
     @media (max-width: 680px) {
       .subcat-items, .mons-grid { grid-template-columns: 1fr; }
-      .app-wrap { padding: 8px 10px 24px; }
+      .app-wrap { padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
       header.topbar { padding: 11px 12px; border-radius: 14px; }
       .topbar-main { gap: 10px; }
       .brand { flex: 1 1 100%; }
@@ -7692,6 +7694,10 @@
       });
       const ultraToggle = document.getElementById('ultraDarkToggle');
       if (ultraToggle) ultraToggle.checked = !!state.ultraDark;
+      const metaTheme = document.getElementById('metaThemeColor') || document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', ultra ? '#040507' : (mode === 'dark' ? '#0e1117' : '#f4f6fa'));
+      }
     }
 
     function initThemeUI() {
@@ -7999,6 +8005,13 @@
       } catch (_) {}
     }
     runInitialGistSync();
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+          console.warn('Service Worker no registrado:', err);
+        });
+      });
+    }
   </script>
 </body>
 </html>
