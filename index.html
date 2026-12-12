@@ -1261,13 +1261,30 @@
     .req-badge.tag-exclusivo-rubi { background: #ffebee; color: #b71c1c; border-color: #ffcdd2; }
     .req-badge.tag-exclusivo-zafiro { background: #e3f2fd; color: #0d47a1; border-color: #bbdefb; }
     .req-badge.tag-exclusivo-rz { background: #f3e5f5; color: #4a148c; border-color: #e1bee7; }
+    .req-badge.tag-external { background: #fce7f3; color: #9d174d; border-color: #fbcfe8; }
     .req-badge.tag-evento { background: #fff8e1; color: #b45309; border-color: #fde68a; }
     .req-badge.tag-oculto { background: var(--pending-bg); color: var(--pending-text); border-color: var(--border-strong); }
-    .item-card.tag-border-intercambio { border-left: 3px solid #26c6da; }
-    .item-card.tag-border-exclusivo-rubi { border-left: 3px solid #ef9a9a; }
-    .item-card.tag-border-exclusivo-zafiro { border-left: 3px solid #90caf9; }
-    .item-card.tag-border-exclusivo-rz { border-left: 3px solid #ce93d8; }
-    .item-card.tag-border-evento { border-left: 3px solid #fbbf24; }
+    body.theme-dark .req-badge.tag-intercambio, body.theme-ultra .req-badge.tag-intercambio { background: #0c2930; color: #67e8f9; border-color: #155e75; }
+    body.theme-dark .req-badge.tag-exclusivo-rubi, body.theme-ultra .req-badge.tag-exclusivo-rubi { background: #331317; color: #fca5a5; border-color: #7f1d1d; }
+    body.theme-dark .req-badge.tag-exclusivo-zafiro, body.theme-ultra .req-badge.tag-exclusivo-zafiro { background: #0e2240; color: #93c5fd; border-color: #1e40af; }
+    body.theme-dark .req-badge.tag-exclusivo-rz, body.theme-ultra .req-badge.tag-exclusivo-rz { background: #2a1438; color: #e9d5ff; border-color: #6b21a8; }
+    body.theme-dark .req-badge.tag-external, body.theme-ultra .req-badge.tag-external { background: #331024; color: #f9a8d4; border-color: #831843; }
+    body.theme-dark .req-badge.tag-evento, body.theme-ultra .req-badge.tag-evento { background: #2d200a; color: #fcd34d; border-color: #92400e; }
+    .item-card.tag-border-intercambio, .check-item.tag-border-intercambio { border-left: 3px solid #26c6da; }
+    .item-card.tag-border-exclusivo-rubi, .check-item.tag-border-exclusivo-rubi { border-left: 3px solid #ef9a9a; }
+    .item-card.tag-border-exclusivo-zafiro, .check-item.tag-border-exclusivo-zafiro { border-left: 3px solid #90caf9; }
+    .item-card.tag-border-exclusivo-rz, .check-item.tag-border-exclusivo-rz { border-left: 3px solid #ce93d8; }
+    .item-card.tag-border-external, .check-item.tag-border-external { border-left: 3px solid #f472b6; }
+    .item-card.tag-border-evento, .check-item.tag-border-evento { border-left: 3px solid #fbbf24; }
+    .poke-chip.unavail { border-style: dashed; border-color: #d8b4fe; background: color-mix(in srgb, #f3e5f5 40%, var(--surface-soft)); color: var(--muted); }
+    body.theme-dark .poke-chip.unavail, body.theme-ultra .poke-chip.unavail { border-color: #6b21a8; background: color-mix(in srgb, #2a1438 45%, var(--surface-soft)); }
+    .poke-chip .unavail-mark { font-size: 0.64rem; font-weight: 700; opacity: 0.85; margin-left: 2px; }
+    .dex-card.unavail { border-style: dashed; }
+    .dex-avail-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0 2px; }
+    .pc-slot.unavail { border-style: dashed; border-color: #c084fc; }
+    .route-event-pill { display: inline-flex; align-items: center; gap: 4px; }
+    .modal-event-banner { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: #fff8e1; border: 1px solid #fde68a; color: #92400e; font-size: 0.8rem; font-weight: 600; }
+    body.theme-dark .modal-event-banner, body.theme-ultra .modal-event-banner { background: #2d200a; border-color: #92400e; color: #fcd34d; }
 
     /* WikiDex Links, Modal Extra & Category Headers */
     .wikidex-link {
@@ -2372,6 +2389,7 @@
           <option value="caught">Registrados</option>
           <option value="living">En Living Dex</option>
         </select>
+        <button id="btnEmeraldOnlyDex" type="button" aria-pressed="false" title="Oculta Pokémon exclusivos de Rubí/Zafiro, evoluciones por intercambio, eventos y otros juegos" style="display:none;">Solo obtenibles en Esmeralda</button>
       </div>
       <div class="dex-grid" id="dexGrid"></div>
     </section>
@@ -2735,6 +2753,53 @@
       return `<span class="item-name">${m[1]}</span><span class="item-detail">${m[2]}</span>`;
     }
 
+    // === Disponibilidad exacta en Pokémon Esmeralda (un solo cartucho, sin Cable Link ni eventos externos) ===
+    const EMERALD_EVENT_ZONE_IDS = new Set(['isla-sur', 'roca-ombligo', 'isla-origen', 'isla-suprema']);
+    const EMERALD_RS_ONLY_IDS = new Set([283, 284, 307, 308, 315, 335, 337]);
+    const EMERALD_TRADE_EVO_IDS = new Set([65, 68, 76, 230, 367, 368]);
+    const EMERALD_EVENT_ONLY_IDS = new Set([151, 249, 250, 251, 385, 386]);
+    const EMERALD_OBTAINABLE_GEN1_2_IDS = new Set([
+      25,26,27,28,37,38,39,40,41,42,43,44,45,52,53,54,55,63,64,66,67,72,73,74,75,
+      81,82,84,85,88,89,100,101,109,110,111,112,116,117,118,119,120,121,127,129,130,132,
+      152,153,154,155,156,157,158,159,160,163,164,165,166,167,168,169,170,171,172,174,177,178,
+      179,180,181,182,183,184,185,190,191,192,194,195,202,203,204,205,207,209,210,213,214,
+      216,217,218,219,222,223,224,227,228,229,231,232,234,235,241
+    ]);
+
+    function getEmeraldSpeciesAvailability(speciesId) {
+      const id = Number(speciesId);
+      if (!Number.isFinite(id) || id <= 0) return { obtainable: true, kind: 'ok', tag: '', label: '', shortLabel: '' };
+      if (EMERALD_RS_ONLY_IDS.has(id)) {
+        return { obtainable: false, kind: 'rs', tag: 'exclusivo-rz', label: 'No en Esmeralda · Rubí/Zafiro', shortLabel: 'R/Z' };
+      }
+      if (EMERALD_TRADE_EVO_IDS.has(id)) {
+        return { obtainable: false, kind: 'trade', tag: 'intercambio', label: 'No en Esmeralda · Intercambio', shortLabel: 'Interc.' };
+      }
+      if (EMERALD_EVENT_ONLY_IDS.has(id)) {
+        return { obtainable: false, kind: 'event', tag: 'evento', label: 'No en Esmeralda · Solo Evento', shortLabel: 'Evento' };
+      }
+      if (id >= 1 && id <= 251 && !EMERALD_OBTAINABLE_GEN1_2_IDS.has(id)) {
+        return { obtainable: false, kind: 'external', tag: 'external', label: 'No en Esmeralda · RF/VH/Colosseum', shortLabel: 'RF/VH' };
+      }
+      return { obtainable: true, kind: 'ok', tag: '', label: '', shortLabel: '' };
+    }
+
+    function isEmeraldEventZone(loc) {
+      return !!(loc && EMERALD_EVENT_ZONE_IDS.has(loc.id));
+    }
+
+    function isZoneVisibleInActiveMode(loc) {
+      if (!loc || typeof loc !== 'object') return false;
+      if (activeGameId === 'emerald' && state && state.emeraldOnly && isEmeraldEventZone(loc)) {
+        return false;
+      }
+      return true;
+    }
+
+    function getActiveVisibleLocations() {
+      return (Array.isArray(LOCATIONS) ? LOCATIONS : []).filter(isZoneVisibleInActiveMode);
+    }
+
     function getItemSpecialTags(item) {
       const text = String((item && (item.text || item.name)) || '');
       const type = String((item && item.type) || '').toLowerCase();
@@ -2742,14 +2807,15 @@
       const tags = [];
       const hasRubi = /exclusiv[oa]\s+rub[ií]/i.test(text) || /\bsolo\s+rub[ií]\b/i.test(text);
       const hasZafiro = /exclusiv[oa]\s+zafiro/i.test(text) || /\bsolo\s+zafiro\b/i.test(text);
-      if (hasRubi && hasZafiro) tags.push('exclusivo-rz');
+      const isRzTrade = /intercambio\s+desde\s+(?:rub[ií]|zafiro|r[\/s]|rs)|no\s+salvaje\s+en\s+esmeralda|no\s+obtenible\s+en\s+esmeralda/i.test(text);
+      if ((hasRubi && hasZafiro) || isRzTrade) tags.push('exclusivo-rz');
       else if (hasRubi) tags.push('exclusivo-rubi');
       else if (hasZafiro) tags.push('exclusivo-zafiro');
-      const isExternalTrade = /evoluci[oó]n por intercambio|intercambio entre|cable link|conexi[oó]n|otra consola|otro juego|de otro cartucho|por intercambio \(conexi|intercambio\s+desde\s+(?:rub[ií]|zafiro|r[\/s]|rs)|no\s+salvaje\s+en\s+esmeralda/i.test(text)
+      const isExternalTrade = /evoluci[oó]n por intercambio|intercambio entre|cable link|conexi[oó]n|otra consola|otro juego|de otro cartucho|por intercambio \(conexi/i.test(text)
         || type === 'intercambio_externo';
-      const isNpcTrade = /intercambio\b.*\b(npc|chico|chica|señor|señora|niño|niña|entrenador|persona|casa|centro|por un|por una|por ralts|por slakoth|por pikachu|por cualquier)\b/i.test(text)
+      const isNpcTrade = /intercambio\s+interno|intercambio\b.*\b(npc|chico|chica|señor|señora|niño|niña|entrenador|persona|casa|centro|por un|por una|por ralts|por slakoth|por pikachu|por cualquier|entregas)\b/i.test(text)
         || /por\b.+\brecibido\b.+intercambio/i.test(text);
-      if (isExternalTrade && !isNpcTrade) tags.push('intercambio');
+      if (isExternalTrade && !isNpcTrade && !tags.includes('exclusivo-rz')) tags.push('intercambio');
       // "Evento" SOLO para eventos especiales externos/regalo misterioso no obtenibles en partida normal.
       const isExternalEvent = /regalo misterioso|mystery gift|ticket\s+e[oó]n|ticket\s+m[ií]stico|ticket\s+aurora|aurora\s*ticket|mapa viejo|old sea map|eon ticket|mystic ticket|evento\s+externo|evento especial|distribuci[oó]n especial|nintendo event/i.test(text)
         || (type === 'evento_especial') || (type === 'evento') || (cat === 'evento especial') || (cat === 'evento' && /ticket|mapa viejo|mystery|regalo misterioso|evento externo/i.test(text));
@@ -2759,23 +2825,28 @@
     }
 
     function specialTagLabel(tag) {
+      const isEm = (activeGameId === 'emerald');
       const map = {
-        'intercambio': 'Intercambio',
-        'exclusivo-rubi': 'Exclusivo Rubí',
-        'exclusivo-zafiro': 'Exclusivo Zafiro',
-        'exclusivo-rz': 'Exclusivo Rubí/Zafiro',
-        'evento': 'Evento',
+        'intercambio': isEm ? 'No en Esmeralda · Intercambio' : 'Intercambio',
+        'exclusivo-rubi': 'No en Esmeralda · Solo Rubí',
+        'exclusivo-zafiro': 'No en Esmeralda · Solo Zafiro',
+        'exclusivo-rz': 'No en Esmeralda · Rubí/Zafiro',
+        'external': 'No en Esmeralda · RF/VH/Colosseum',
+        'evento': isEm ? 'No en Esmeralda · Solo Evento' : 'Evento',
         'oculto': 'Oculto'
       };
       return map[tag] || tag;
     }
 
-    function shouldHideByEmeraldOnly(item) {
-      if (!state.emeraldOnly || activeGameId !== 'emerald') return false;
+    function shouldHideByEmeraldOnly(item, speciesId) {
+      if (!state || !state.emeraldOnly || activeGameId !== 'emerald') return false;
+      if (speciesId != null) {
+        const avail = getEmeraldSpeciesAvailability(speciesId);
+        if (!avail.obtainable) return true;
+      }
       const tags = getItemSpecialTags(item);
-      // Hide only non-obtainable-in-Emerald categories (trade from RS / version exclusives).
-      // Hidden/oculto and event-ticket encounters remain visible (events are obtainable in Emerald).
-      const blocking = tags.filter(t => t !== 'oculto' && t !== 'evento');
+      // En modo "Solo obtenibles en Esmeralda" se ocultan exclusivos R/Z, intercambios externos y eventos de Tickets.
+      const blocking = tags.filter(t => t !== 'oculto');
       return blocking.length > 0;
     }
 
@@ -2904,7 +2975,7 @@
       {id:289,name:"Slaking",kDex:"H-038",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:63,name:"Abra",kDex:"H-039",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:64,name:"Kadabra",kDex:"H-040",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
-      {id:65,name:"Alakazam",kDex:"H-041",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
+      {id:65,name:"Alakazam",kDex:"H-041",sub:"Hoenn",loc:"Evolución de Kadabra por intercambio (Cable Link — no obtenible solo en Esmeralda)",gen6:false},
       {id:290,name:"Nincada",kDex:"H-042",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:291,name:"Ninjask",kDex:"H-043",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:292,name:"Shedinja",kDex:"H-044",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
@@ -2922,7 +2993,7 @@
       {id:184,name:"Azumarill",kDex:"H-056",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:74,name:"Geodude",kDex:"H-057",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:75,name:"Graveler",kDex:"H-058",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
-      {id:76,name:"Golem",kDex:"H-059",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
+      {id:76,name:"Golem",kDex:"H-059",sub:"Hoenn",loc:"Evolución de Graveler por intercambio (Cable Link — no obtenible solo en Esmeralda)",gen6:false},
       {id:299,name:"Nosepass",kDex:"H-060",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:300,name:"Skitty",kDex:"H-061",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:301,name:"Delcatty",kDex:"H-062",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
@@ -2938,7 +3009,7 @@
       {id:306,name:"Aggron",kDex:"H-072",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:66,name:"Machop",kDex:"H-073",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:67,name:"Machoke",kDex:"H-074",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
-      {id:68,name:"Machamp",kDex:"H-075",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
+      {id:68,name:"Machamp",kDex:"H-075",sub:"Hoenn",loc:"Evolución de Machoke por intercambio (Cable Link — no obtenible solo en Esmeralda)",gen6:false},
       {id:307,name:"Meditite",kDex:"H-076",sub:"Hoenn",loc:"Intercambio desde Rubí/Zafiro (no salvaje en Esmeralda)",gen6:false},
       {id:308,name:"Medicham",kDex:"H-077",sub:"Hoenn",loc:"Evolución de Meditite (intercambio desde Rubí/Zafiro; no obtenible en Esmeralda)",gen6:false},
       {id:309,name:"Electrike",kDex:"H-078",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
@@ -3040,8 +3111,8 @@
       {id:364,name:"Sealeo",kDex:"H-174",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:365,name:"Walrein",kDex:"H-175",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:366,name:"Clamperl",kDex:"H-176",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
-      {id:367,name:"Huntail",kDex:"H-177",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
-      {id:368,name:"Gorebyss",kDex:"H-178",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
+      {id:367,name:"Huntail",kDex:"H-177",sub:"Hoenn",loc:"Evolución de Clamperl por intercambio con Diente Marino (Cable Link — no obtenible solo en Esmeralda)",gen6:false},
+      {id:368,name:"Gorebyss",kDex:"H-178",sub:"Hoenn",loc:"Evolución de Clamperl por intercambio con Escama Marina (Cable Link — no obtenible solo en Esmeralda)",gen6:false},
       {id:369,name:"Relicanth",kDex:"H-179",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:222,name:"Corsola",kDex:"H-180",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:170,name:"Chinchou",kDex:"H-181",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
@@ -3049,7 +3120,7 @@
       {id:370,name:"Luvdisc",kDex:"H-183",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:116,name:"Horsea",kDex:"H-184",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:117,name:"Seadra",kDex:"H-185",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
-      {id:230,name:"Kingdra",kDex:"H-186",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
+      {id:230,name:"Kingdra",kDex:"H-186",sub:"Hoenn",loc:"Evolución de Seadra por intercambio con Escamadragón (Cable Link — no obtenible solo en Esmeralda)",gen6:false},
       {id:371,name:"Bagon",kDex:"H-187",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:372,name:"Shelgon",kDex:"H-188",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
       {id:373,name:"Salamence",kDex:"H-189",sub:"Hoenn",loc:"Pokédex Regional Hoenn",gen6:false},
@@ -3475,7 +3546,7 @@
             {id:"er-pocion-103",text:"Protección Especial / Guard Spec (objeto visible en la zona noreste de la ruta)",cat:"Objeto",type:"visible"},
             {id:"er-baya-103",text:"Baya Zreza x2 (árboles de bayas al noreste de la ruta)",cat:"Baya",type:"visible"},
             {id:"er-baya-zanama-103",text:"Baya Zanama x2 (árboles de bayas al noreste de la ruta)",cat:"Baya",type:"visible"},
-            {id:"er-mas-pp-103",text:"Más PP (noreste de la ruta; requiere Corte) (solo Esmeralda)",cat:"Objeto",type:"visible",req:"Corte"}], mons:[{id:261,name:"Poochyena",method:"Hierba alta (60%, Nv. 2-4)"},{id:263,name:"Zigzagoon",method:"Hierba alta (20%, Nv. 3-4)"},{id:278,name:"Wingull",method:"Hierba alta (20%, Nv. 2-4) / Surf (95%, Nv. 10-30)"},{id:72,name:"Tentacool",method:"Surf (5%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (4%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"}]},
+            {id:"er-mas-pp-103",text:"Más PP (noreste de la ruta; requiere Corte) (solo Esmeralda)",cat:"Objeto",type:"visible",req:"Corte"}], mons:[{id:261,name:"Poochyena",method:"Hierba alta (60%, Nv. 2-4)"},{id:263,name:"Zigzagoon",method:"Hierba alta (20%, Nv. 3-4)"},{id:278,name:"Wingull",method:"Hierba alta (20%, Nv. 2-4) / Surf (35%, Nv. 10-30)"},{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (60%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"}]},
 
       {id:"ruta-102", num:5, type:"Ruta", name:"Ruta 102", req:"Ninguno", progress:"Cap. 2", later:"No", items:[
             {id:"er-pocion-102",text:"Poción (parte suroeste de la ruta, frente a la última entrenadora)",cat:"Objeto",type:"visible"},
@@ -3505,7 +3576,7 @@
             {id:"er-hiperpocion-petalburg",text:"Ataque X (parte este del bosque con Corte, tras saltar el seto del centro; objeto visible)",cat:"Objeto",type:"visible",req:"Corte"},
             {id:"er-exp-share-petalburg",text:"Super Ball (regalo del investigador de Devon S. A. tras vencer al recluta Magma/Aqua)",cat:"Poké Ball",type:"npc"},
             {id:"er-miracle-seed-petalburg",text:"Semilla Milagro (chica en el noreste; requiere Corte)",cat:"Objeto",type:"npc",req:"Corte"},
-            {id:"er-great-ball-petalburg",text:"Super Ball (parte este del bosque; requiere Corte; objeto visible)",cat:"Poké Ball",type:"visible",req:"Corte"}], mons:[{id:261,name:"Poochyena",method:"Hierba alta (30%, Nv. 5-6)"},{id:263,name:"Zigzagoon",method:"Hierba alta (15%, Nv. 5-6)"},{id:265,name:"Wurmple",method:"Hierba alta (25%, Nv. 5-6)"},{id:285,name:"Shroomish",method:"Hierba alta (10%, Nv. 5-6)"},{id:266,name:"Silcoon",method:"Hierba alta (5%, Nv. 5)"},{id:268,name:"Cascoon",method:"Hierba alta (5%, Nv. 5)"},{id:276,name:"Taillow",method:"Hierba alta (5%, Nv. 5-6)"},{id:287,name:"Slakoth",method:"Hierba alta (5%, Nv. 5-6)"}]},
+            {id:"er-great-ball-petalburg",text:"Super Ball (parte este del bosque; requiere Corte; objeto visible)",cat:"Poké Ball",type:"visible",req:"Corte"}], mons:[{id:261,name:"Poochyena",method:"Hierba alta (30%, Nv. 5-6)"},{id:265,name:"Wurmple",method:"Hierba alta (25%, Nv. 5-6)"},{id:285,name:"Shroomish",method:"Hierba alta (15%, Nv. 5-6)"},{id:266,name:"Silcoon",method:"Hierba alta (10%, Nv. 5)"},{id:268,name:"Cascoon",method:"Hierba alta (10%, Nv. 5)"},{id:276,name:"Taillow",method:"Hierba alta (5%, Nv. 5-6)"},{id:287,name:"Slakoth",method:"Hierba alta (5%, Nv. 5-6)"}], extra:{trainer:"Cazabichos, Recluta Aqua",tutor:"",notes:"WikiDex (Esmeralda). En Esmeralda Zigzagoon NO aparece en Bosque Petalia (solo en Rubí/Zafiro)."}},
 
       {id:"ruta-104-norte", num:9, type:"Ruta", name:"Ruta 104 (Norte) / Jardín Petalia", req:"Bosque Petalia", progress:"Cap. 2-3", later:"No", items:[
             {id:"er-cubo-wailmer-104",text:"Cubo Wailmer (regalo de una chica en la Floristería Pitiminí)",cat:"Objeto Clave",type:"npc"},
@@ -3544,7 +3615,7 @@
             {id:"er-bayas-115",text:"Baya Oram x6 y Baya Algama x6 (zona de Golpe Roca y junto a la hierba de la ruta)",cat:"Baya",type:"visible",req:"Golpe Roca"},
             {id:"er-tm01-115",text:"MT01 Puño Certero (al subir las escaleras de la parte norte, zona alta)",cat:"MT/MO",type:"visible"},
             {id:"er-mas-pp-115",text:"Más PP (saliendo de Cascada Meteoro y bajando escaleras, al final del camino antes de saltar; solo Esmeralda)",cat:"Objeto",type:"visible"},
-            {id:"er-hierro-115",text:"Hierro (zona norte alta: subir con la Bici de Carreras por la rampa de barro hasta el final de la montaña)",cat:"Objeto",type:"visible",req:"Bici de Carreras"}], mons:[{id:276,name:"Taillow",method:"Hierba alta (40%, Nv. 23-25)"},{id:333,name:"Swablu",method:"Hierba alta (10%, Nv. 25) (parte sur y norte)"},{id:39,name:"Jigglypuff",method:"Hierba alta (10%, Nv. 24-25) (parte norte)"},{id:277,name:"Swellow",method:"Hierba alta (10%, Nv. 25)"},{id:278,name:"Wingull",method:"Hierba alta (30%, Nv. 24-26) / Surf (95%, Nv. 10-30)"},{id:72,name:"Tentacool",method:"Surf (5%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (4%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 25-45)"},{id:370,name:"Luvdisc",method:"Supercaña (en zona de surf/agua; aparición baja, niveles variables)"}], extra:{trainer:"Varios (incl. Luchadora Cecilia, Ninjas, Expertos)",tutor:"",notes:"WikiDex (Esmeralda). Zona norte accesible tras Cascada: Jigglypuff/Swablu/Swellow/MT01 Puño Certero/Más PP; Hierro requiere Bici de Carreras por rampa de barro."}},
+            {id:"er-hierro-115",text:"Hierro (zona norte alta: subir con la Bici de Carreras por la rampa de barro hasta el final de la montaña)",cat:"Objeto",type:"visible",req:"Bici de Carreras"}], mons:[{id:276,name:"Taillow",method:"Hierba alta (40%, Nv. 23-25)"},{id:333,name:"Swablu",method:"Hierba alta (30%, Nv. 23-25) (parte sur y norte)"},{id:277,name:"Swellow",method:"Hierba alta (10%, Nv. 25)"},{id:39,name:"Jigglypuff",method:"Hierba alta (10%, Nv. 24-25) (parte norte)"},{id:278,name:"Wingull",method:"Hierba alta (10%, Nv. 24-26) / Surf (35%, Nv. 10-30)"},{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}], extra:{trainer:"Varios (incl. Luchadora Cecilia, Ninjas, Expertos)",tutor:"",notes:"WikiDex (Esmeralda). Zona norte accesible tras Cascada: Jigglypuff/Swablu/Swellow/MT01 Puño Certero/Más PP; Hierro requiere Bici de Carreras por rampa de barro."}},
 
       {id:"ruta-116", num:12, type:"Ruta", name:"Ruta 116", req:"Corte (completa)", progress:"Cap. 4", later:"Parcial", items:[
             {id:"er-repel-116",text:"Repelente (cerca del Cazabichos Jose; objeto visible)",cat:"Objeto",type:"visible"},
@@ -3565,7 +3636,7 @@
       {id:"ruta-105", num:14, type:"Ruta", name:"Ruta 105 (mar)", req:"Surf", progress:"Cap. 4", later:"No", items:[
             {id:"er-baya-105",text:"Hierro (en la primera isla del oeste empezando por abajo; objeto visible)",cat:"Objeto",type:"visible"},
             {id:"er-escama-corazon-105",text:"Escama Corazón (tercera isla al oeste empezando por abajo; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"},
-            {id:"er-perla-grande-105",text:"Perla Grande (cerca de la isla más al oeste con dos entrenadores; objeto oculto, Zahorí, Esmeralda)",cat:"Objeto",type:"oculto"}], mons:[{id:72,name:"Tentacool",method:"Surf (65%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 25-45)"}]},
+            {id:"er-perla-grande-105",text:"Perla Grande (cerca de la isla más al oeste con dos entrenadores; objeto oculto, Zahorí, Esmeralda)",cat:"Objeto",type:"oculto"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}]},
 
       {id:"isla-dewford", num:15, type:"Ciudad", name:"Pueblo Azuliza (Dewford)", req:"Barco del Sr. Briney", progress:"Cap. 4", later:"No", items:[
             {id:"er-cana-vieja",text:"Caña Vieja (pescador junto al Gimnasio)",cat:"Objeto Clave",type:"npc"},
@@ -3573,7 +3644,7 @@
             {id:"er-frase-moda-dewford",text:"Frase de moda (salón/concurso de frases de moda en casa del pueblo; mecánica de frase popular)",cat:"Evento",type:"npc"},
             {id:"er-tm36",text:"MT36 Bomba Lodo (chico en el Club Azuliza, tras conseguir la Medalla Equilibrio)",cat:"MT",type:"npc",req:"Medalla Equilibrio"},
             {id:"er-medalla-puno",text:"Medalla Puño (Brawly, Gimnasio de Azuliza)",cat:"Objeto Clave",type:"historia"},
-            {id:"er-tm08",text:"MT08 Corpulencia (recompensa Gimnasio de Azuliza, Marcial)",cat:"MT",type:"npc"}], mons:[{id:72,name:"Tentacool",method:"Surf (65%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 25-45)"}], extra:{trainer:"Líder Marcial (Brawly)",tutor:"",notes:"Pesca en Azuliza: Tentacool/Magikarp/Wailmer según caña. Feebas NO aparece aquí (solo Ruta 119). Frase de moda disponible en el pueblo."}},
+            {id:"er-tm08",text:"MT08 Corpulencia (recompensa Gimnasio de Azuliza, Marcial)",cat:"MT",type:"npc"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}], extra:{trainer:"Líder Marcial (Brawly)",tutor:"",notes:"Pesca en Azuliza: Tentacool/Magikarp/Wailmer según caña. Feebas NO aparece aquí (solo Ruta 119). Frase de moda disponible en el pueblo."}},
 
 {id:"cueva-granito", num:16, type:"Cueva", name:"Cueva Granito", req:"Carta para Steven / Linterna útil", progress:"Cap. 4", later:"No", items:[
             {id:"er-hm05-granito",text:"MO05 Destello (la entrega un montañero en la planta baja, cerca de la entrada)",cat:"MO",type:"npc"},
@@ -3584,24 +3655,23 @@
             {id:"er-repelente-granito",text:"Repelente (sótano 2, debajo de las dos primeras zonas de suelo agrietado; objeto visible)",cat:"Objeto",type:"visible"},
             {id:"er-caramelo-raro-granito",text:"Caramelo Raro (sótano 2, debajo de la escalera pasando tres zonas de suelo agrietado; objeto visible)",cat:"Objeto",type:"visible"},
             {id:"er-piedraeterna-granito",text:"Piedra Eterna x2 (sótano 2: roca encima de la plataforma central / roca cerca del Caramelo Raro; objetos ocultos, Zahorí)",cat:"Objeto",type:"oculto"}], mons:[
-            {id:41,name:"Zubat",method:"Planta Baja: Cueva (30%, Nv. 7-10) / Sótano 1: Cueva (30%, Nv. 9-12) / Sótano 2: Cueva (35%, Nv. 10-12)"},
-            {id:296,name:"Makuhita",method:"Planta Baja: Cueva (10%, Nv. 8-10) / Sótano 1: Cueva (15%, Nv. 10-11) / Sótano 2: Cueva (15%, Nv. 10-12)"},
-            {id:63,name:"Abra",method:"Planta Baja: Cueva (10%, Nv. 8) / Sótano 1: Cueva (10%, Nv. 9-10) / Sótano 2: Cueva (10%, Nv. 9-12)"},
-            {id:74,name:"Geodude",method:"Planta Baja: Cueva (20%, Nv. 6-9) / Sótano 1: Cueva (20%, Nv. 9-10) / Sótano 2: Cueva (20%, Nv. 10-12) / Golpe Roca Sótano 2 (70%, Nv. 10-15)"},
-            {id:304,name:"Aron",method:"Sótano 1: Cueva (10%, Nv. 10-11) / Sótano 2: Cueva (10%, Nv. 10-12)"},
-            {id:303,name:"Mawile",method:"Sótano 1: Cueva (10%, Nv. 10-11) / Sótano 2: Cueva (10%, Nv. 10-12) (Emerald)"},
-            {id:302,name:"Sableye",method:"Sótano 1: Cueva (5%, Nv. 9-11) / Sótano 2: Cueva (10%, Nv. 9-12) (Emerald)"},
-            {id:299,name:"Nosepass",method:"Golpe Roca Sótano 2 (30%, Nv. 10-20) (exclusivo por Golpe Roca)"}], extra:{trainer:"Máximo (evento historia)",tutor:"",notes:"WikiDex (Esmeralda). Separación por plantas: Planta Baja, Sótano 1, Sótano 2 y Sala de Máximo. Mawile aparece en Sótano 1/2; Nosepass solo por Golpe Roca en Sótano 2."}},
+            {id:296,name:"Makuhita",method:"Planta Baja: Cueva (50%, Nv. 6-10) / Sala Máximo (50%, Nv. 6-10) / Sótano 1 (10%, Nv. 10-11)"},
+            {id:41,name:"Zubat",method:"Planta Baja: Cueva (30%, Nv. 7-8) / Sótano 1 (30%, Nv. 9-10) / Sótano 2 (30%, Nv. 10-11)"},
+            {id:63,name:"Abra",method:"Planta Baja: Cueva (10%, Nv. 8) / Sótano 1 (10%, Nv. 9) / Sótano 2 (10%, Nv. 10)"},
+            {id:74,name:"Geodude",method:"Planta Baja: Cueva (10%, Nv. 6-9) / Golpe Roca Sótano 2 (70%, Nv. 5-20)"},
+            {id:304,name:"Aron",method:"Sala Máximo (10%, Nv. 7-8) / Sótano 1 (40%, Nv. 9-11) / Sótano 2 (40%, Nv. 10-12)"},
+            {id:302,name:"Sableye",method:"Sótano 1 (10%, Nv. 9-11) / Sótano 2 (20%, Nv. 10-12)"},
+            {id:299,name:"Nosepass",method:"Golpe Roca Sótano 2 (30%, Nv. 10-20) (exclusivo por Golpe Roca)"}], extra:{trainer:"Máximo (evento historia)",tutor:"",notes:"WikiDex (Esmeralda). En Esmeralda Mawile NO aparece en Cueva Granito (solo en Calle Victoria S1/S2). Nosepass solo por Golpe Roca en Sótano 2."}},
 
       {id:"ruta-106-107", num:17, type:"Ruta", name:"Rutas 106-107 (mar)", req:"Surf", progress:"Cap. 4", later:"No", items:[
             {id:"er-corazon-escama",text:"Escama Corazón (Ruta 106: esquina sureste del primer pescador, en la arena; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"},
             {id:"er-polvoestelar-106",text:"Polvo Estelar (Ruta 106: roca al noreste del segundo pescador; objeto visible en Poké Ball)",cat:"Objeto",type:"visible"},
             {id:"er-proteina-106",text:"Proteína (Ruta 106: final de la costa este, debajo de Nadadora/Nadador)",cat:"Objeto",type:"visible"},
-            {id:"er-pokeball-106",text:"Poké Ball (Ruta 106: pegada al agua al final de la orilla noroeste; oculta, Zahorí)",cat:"Poké Ball",type:"oculto"}], mons:[{id:72,name:"Tentacool",method:"Surf (65%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 25-45)"}]},
+            {id:"er-pokeball-106",text:"Poké Ball (Ruta 106: pegada al agua al final de la orilla noroeste; oculta, Zahorí)",cat:"Poké Ball",type:"oculto"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}]},
 
       {id:"ruta-108", num:18, type:"Ruta", name:"Ruta 108 (mar)", req:"Surf", progress:"Cap. 5+", later:"No", items:[
             {id:"er-rare-candy-108",text:"Caramelo Raro (islote pequeño con una piedra al sureste de la Nao Abandonada; oculto en la piedra, Zahorí)",cat:"Objeto",type:"oculto"},
-            {id:"er-star-piece-108",text:"Trozo Estrella (en la ruta, tras luchar con un marinero y una entrenadora guay; solo Esmeralda; objeto visible)",cat:"Objeto",type:"visible"}], mons:[{id:72,name:"Tentacool",method:"Surf (65%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 25-45)"}]},
+            {id:"er-star-piece-108",text:"Trozo Estrella (en la ruta, tras luchar con un marinero y una entrenadora guay; solo Esmeralda; objeto visible)",cat:"Objeto",type:"visible"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}]},
 
       {id:"nave-abandonada", num:19, type:"Cueva", name:"Nave Abandonada (Abandoned Ship)", req:"Surf (Ruta 108)", progress:"Cap. 6+", later:"Parcial", items:[
             {id:"er-carta-puerto-ship",text:"Carta Puerto / Harbor Mail (en una cabina cerca de la entrada)",cat:"Objeto Clave",type:"visible"},
@@ -3617,7 +3687,7 @@
             {id:"er-lujo-ball-ship",text:"Lujo Ball (cabina 6, tras usar Buceo)",cat:"Poké Ball",type:"visible",req:"Buceo"},
             {id:"er-buceo-ball-ship",text:"Buceo Ball (en una cabina al bajar unas escaleras)",cat:"Poké Ball",type:"visible"},
             {id:"er-revivir-ship",text:"Revivir (cabina tras bajar primeras escaleras y subir las siguientes)",cat:"Objeto",type:"visible"},
-            {id:"er-cuerda-huida-ship",text:"Cuerda Huida (cabina al bajar unas escaleras)",cat:"Objeto",type:"visible"}], mons:[{id:72,name:"Tentacool",method:"Surf (99%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30) / Supercaña (60%, Nv. 25-35)"},{id:73,name:"Tentacruel",method:"Surf (1%, Nv. 30-35) / Supercaña (40%, Nv. 25-35)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"}], extra:{trainer:"Marineros/Tubers (interior)",tutor:"",notes:"Secuencia llaves: Llave Almacén -> Cabina 1/4/6/2. Escáner se canjea en Ciudad Portual con Cap. Babor por Diente Marino o Escama Marina. MT13 requiere Llave Almacén; Lujo Ball requiere Buceo."}},
+            {id:"er-cuerda-huida-ship",text:"Cuerda Huida (cabina al bajar unas escaleras)",cat:"Objeto",type:"visible"}], mons:[{id:72,name:"Tentacool",method:"Surf (99%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (40%, Nv. 10-30) / Supercaña (80%, Nv. 25-35)"},{id:73,name:"Tentacruel",method:"Surf (1%, Nv. 30-35) / Supercaña (20%, Nv. 20-35)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"}], extra:{trainer:"Marineros/Tubers (interior)",tutor:"",notes:"Secuencia llaves: Llave Almacén -> Cabina 1/4/6/2. Escáner se canjea en Ciudad Portual con Cap. Babor por Diente Marino o Escama Marina. MT13 requiere Llave Almacén; Lujo Ball requiere Buceo."}},
 
       {id:"ruta-109", num:20, type:"Ruta", name:"Ruta 109 (Playa)", req:"Surf", progress:"Cap. 5", later:"No", items:[
             {id:"er-refresco",text:"Refresco/Soda Pop x6 (regalos del encargado de la Casa de la Playa tras derrotar a los entrenadores)",cat:"Objeto",type:"npc"},
@@ -3627,7 +3697,7 @@
             {id:"er-revivir-109",text:"Revivir (al noroeste del Sr. Arenque; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"},
             {id:"er-escama-corazon-109",text:"Escama Corazón x3 (ocultos Zahorí: 1) isla donde está la pareja de novios; 2) bajo la sombrilla al noroeste del Marinero Humberto; 3) un paso arriba del anciano con Zigzagoon, al sur de la playa)",cat:"Objeto",type:"oculto"},
             {id:"er-mas-pp-109",text:"Más PP (isla al sureste de la ruta; objeto visible)",cat:"Objeto",type:"visible"},
-            {id:"er-pocion-109",text:"Poción (a la izquierda de Zigzagoon; objeto visible)",cat:"Objeto",type:"visible"}], mons:[{id:72,name:"Tentacool",method:"Surf (65%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 25-45)"}]},
+            {id:"er-pocion-109",text:"Poción (a la izquierda de Zigzagoon; objeto visible)",cat:"Objeto",type:"visible"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}]},
 
       {id:"ciudad-portual", num:21, type:"Ciudad", name:"Ciudad Portual (Slateport)", req:"Ninguno", progress:"Cap. 5", later:"No", items:[
             {id:"er-tutor-contoneo",text:"Tutor de movimientos: Contoneo (Swagger) — marinero en el Club de Fans de Pokémon de Ciudad Portual (enseñanza única por partida)",cat:"Evento",type:"npc"},
@@ -3643,7 +3713,7 @@
             {id:"er-panuelo-verde-portual",text:"Pañuelo Verde (Presidente del Club de Fans al mostrar un Pokémon con el Ingenio al máximo)",cat:"Objeto",type:"npc"},
             {id:"er-panuelo-amarillo-portual",text:"Pañuelo Amarillo (Presidente del Club de Fans al mostrar un Pokémon con la Dureza al máximo)",cat:"Objeto",type:"npc"},
             {id:"er-diente-marino-portual",text:"Diente Marino o Escama Marina (Cap. Babor/Stern a cambio del Escáner de la Nao Abandonada; elegir uno)",cat:"Objeto",type:"npc",req:"Escáner"},
-            {id:"er-cinta-esfuerzo-portual",text:"Cinta Esfuerzo (entregada por la mujer de Curro en el mercado)",cat:"Objeto",type:"npc"}], mons:[{id:72,name:"Tentacool",method:"Surf (65%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 25-45)"}], extra:{trainer:"Equipo Aqua (Museo Oceánico)",tutor:"Contoneo (Swagger) — Club de Fans",notes:"Cadena: entregar Piezas Devon al Cap. Babor (Museo). Escáner (Nao Abandonada) -> Diente Marino o Escama Marina. 5 pañuelos de concurso según condición máxima del Pokémon."}},
+            {id:"er-cinta-esfuerzo-portual",text:"Cinta Esfuerzo (entregada por la mujer de Curro en el mercado)",cat:"Objeto",type:"npc"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}], extra:{trainer:"Equipo Aqua (Museo Oceánico)",tutor:"Contoneo (Swagger) — Club de Fans",notes:"Cadena: entregar Piezas Devon al Cap. Babor (Museo). Escáner (Nao Abandonada) -> Diente Marino o Escama Marina. 5 pañuelos de concurso según condición máxima del Pokémon."}},
 
       {id:"carpa-batalla-portual", num:27.1, type:"Especial", name:"Carpa Batalla (Ciudad Portual)", req:"Historia", progress:"Cap. 4+", later:"No", items:[{id:"er-carpa-portual",text:"Carpa Batalla de Ciudad Portual: combate con Pokémon de alquiler (3 victorias seguidas → Cura Total)",cat:"Evento",type:"npc"}], mons:[], extra:{trainer:"Carpa Batalla",tutor:"",notes:"WikiDex (Esmeralda)."}},
 {id:"ruta-110", num:22, type:"Ruta", name:"Ruta 110", req:"Ninguno", progress:"Cap. 6", later:"No", items:[
@@ -3655,7 +3725,7 @@
             {id:"er-elixir-110",text:"Elixir (entre la Ciclista Alisa y el Médium Eduardo; solo Esmeralda)",cat:"Objeto",type:"visible"},
             {id:"er-pokeball-110",text:"Poké Ball (en el recuadro arriba de la Ciclista Alisa y el Médium Eduardo; objeto oculto, Zahorí)",cat:"Poké Ball",type:"oculto"},
             {id:"er-caramelo-raro-110",text:"Caramelo Raro (isla central, requiere Surf)",cat:"Objeto",type:"visible",req:"Surf"},
-            {id:"er-bayas-latano-110",text:"Baya Latano x9 (tres árboles de bayas en la parte norte, cerca de Malvalona)",cat:"Baya",type:"visible"}], mons:[{id:261,name:"Poochyena",method:"Hierba alta (16%, Nv. 12)"},{id:309,name:"Electrike",method:"Hierba alta (16%, Nv. 12) (ruta 110)"},{id:263,name:"Zigzagoon",method:"Hierba alta (10%, Nv. 12)"},{id:316,name:"Gulpin",method:"Hierba alta (16%, Nv. 12)"},{id:312,name:"Minun",method:"Hierba alta (10%, Nv. 13)"},{id:43,name:"Oddish",method:"Hierba alta (8%, Nv. 13)"},{id:278,name:"Wingull",method:"Hierba alta (16%, Nv. 12) / Surf (85%, Nv. 25-30)"},{id:311,name:"Plusle",method:"Hierba alta (8%, Nv. 13)"},{id:72,name:"Tentacool",method:"Surf (15%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (4%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 25-45)"}]},
+            {id:"er-bayas-latano-110",text:"Baya Latano x9 (tres árboles de bayas en la parte norte, cerca de Malvalona)",cat:"Baya",type:"visible"}], mons:[{id:309,name:"Electrike",method:"Hierba alta (30%, Nv. 12-13)"},{id:261,name:"Poochyena",method:"Hierba alta (20%, Nv. 12)"},{id:316,name:"Gulpin",method:"Hierba alta (15%, Nv. 12-13)"},{id:312,name:"Minun",method:"Hierba alta (15%, Nv. 13)"},{id:43,name:"Oddish",method:"Hierba alta (10%, Nv. 13)"},{id:278,name:"Wingull",method:"Hierba alta (8%, Nv. 12) / Surf (35%, Nv. 10-30)"},{id:311,name:"Plusle",method:"Hierba alta (2%, Nv. 12-13)"},{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}], extra:{trainer:"Rival Aura/Bruno, Ciclistas, Colectores, Pokéfans",tutor:"",notes:"WikiDex (Esmeralda). En Esmeralda Zigzagoon NO aparece en Ruta 110 (solo en Rubí/Zafiro)."}},
 
       {id:"casa-treta", num:23, type:"Especial", name:"Casa Treta (Trick House)", req:"Ruta 110", progress:"Cap. 6+", later:"Parcial", items:[
             {id:"er-puzzle-1",text:"Carta Naranja (laberinto de la prueba 1)",cat:"Objeto Clave",type:"historia"},
@@ -3691,7 +3761,7 @@
             {id:"er-tm35-mauville",text:"MT35 Lanzallamas (Casino de Malvalona, premio por 4.000 fichas)",cat:"MT/MO",type:"tienda"},
             {id:"er-casino-mauville-tms",text:"Casino Malvalona — también canjeables: MT13 Rayo Hielo, MT24 Rayo, MT29 Psíquico, MT32 Doble Equipo y muñecos Treecko/Torchic/Mudkip (por fichas)",cat:"MT/MO",type:"tienda"}], mons:[]},
 
-      {id:"malvalanova", num:25, type:"Cueva", name:"Malvalanova (New Mauville)", req:"Surf + Llave Sótano (Erico)", progress:"Cap. 7+", later:"Parcial", items:[{id:"er-cuerda-huida-newm",text:"Cuerda Huida (Malvalanova; objeto recogible)",cat:"Objeto",type:"visible"},{id:"er-ultra-ball-newm",text:"Ultra Ball (Malvalanova; objeto recogible)",cat:"Poké Ball",type:"visible"},{id:"er-paralyze-heal-newm",text:"Antiparalizador (Malvalanova; objeto recogible)",cat:"Objeto",type:"visible"},{id:"er-cura-total-newm",text:"Cura Total (Malvalanova; objeto recogible)",cat:"Objeto",type:"visible"},{id:"er-thunderstone-newm",text:"Piedra Trueno (Malvalanova; objeto recogible)",cat:"Objeto",type:"visible"}], mons:[{id:100,name:"Voltorb",method:"Estático (trampa Poké Ball, Nv. 25) — 3 ejemplares camuflados como objetos / Cueva (40%, Nv. 22-26)"},{id:81,name:"Magnemite",method:"Cueva (50%, Nv. 22-26)"},{id:82,name:"Magneton",method:"Cueva (10%, Nv. 24-26)"},{id:101,name:"Electrode",method:"Cueva (raro, Nv. 26)"}], extra:{trainer:"",tutor:"",notes:"Malvalanova: apagar generador para completar evento de Erico. 3 Voltorb estáticos Nv.25 camuflados como Poké Balls."}},
+      {id:"malvalanova", num:25, type:"Cueva", name:"Malvalanova (New Mauville)", req:"Surf + Llave Sótano (Erico)", progress:"Cap. 7+", later:"Parcial", items:[{id:"er-cuerda-huida-newm",text:"Cuerda Huida (Malvalanova; objeto recogible)",cat:"Objeto",type:"visible"},{id:"er-ultra-ball-newm",text:"Ultra Ball (Malvalanova; objeto recogible)",cat:"Poké Ball",type:"visible"},{id:"er-paralyze-heal-newm",text:"Antiparalizador (Malvalanova; objeto recogible)",cat:"Objeto",type:"visible"},{id:"er-cura-total-newm",text:"Cura Total (Malvalanova; objeto recogible)",cat:"Objeto",type:"visible"},{id:"er-thunderstone-newm",text:"Piedra Trueno (Malvalanova; objeto recogible)",cat:"Objeto",type:"visible"}], mons:[{id:100,name:"Voltorb",method:"Cueva (49-50%, Nv. 22-26) / Estático trampa Poké Ball (3 ejemplares, Nv. 25)"},{id:81,name:"Magnemite",method:"Cueva (49-50%, Nv. 22-26)"},{id:101,name:"Electrode",method:"Cueva interior (1%, Nv. 26)"},{id:82,name:"Magneton",method:"Cueva interior (1%, Nv. 26)"}], extra:{trainer:"",tutor:"",notes:"Malvalanova: apagar generador para completar evento de Erico. 3 Voltorb estáticos Nv.25 camuflados como Poké Balls."}},
 
       {id:"pueblo-verdegal", num:26, type:"Pueblo", name:"Pueblo Verdegal (Verdanturf)", req:"Ruta 117", progress:"Cap. 6", later:"No", items:[
             {id:"er-tutor-corte-furia",text:"Tutor de movimientos: Cortefuria (Fury Cutter) — chico dentro del Centro Pokémon de Pueblo Verdegal (enseñanza única por partida)",cat:"Evento",type:"npc"},
@@ -3706,20 +3776,20 @@
             {id:"er-superball-117",text:"Super Ball (al sur del vallado de flores inferior)",cat:"Poké Ball",type:"visible"},
             {id:"er-repelente-117",text:"Repelente (al suroeste del vallado de flores inferior; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"},
             {id:"er-bayas-117",text:"Baya Peragu x9 (camino bajo la Guardería Pokémon, saliendo de Malvalona)",cat:"Baya",type:"visible"},
-            {id:"er-guarderia-117",text:"Guardería Pokémon (dejar hasta 2 Pokémon para criar; suben niveles y pueden generar huevos)",cat:"Evento",type:"npc"}], mons:[{id:43,name:"Oddish",method:"Hierba alta (30%, Nv. 13-14) / de día"},{id:183,name:"Marill",method:"Hierba alta (10%, Nv. 13) / Surf (99%, Nv. 20-30)"},{id:315,name:"Roselia",method:"Intercambio desde Rubí/Zafiro (no salvaje en Esmeralda)",note:"Intercambio"},{id:261,name:"Poochyena",method:"Hierba alta (30%, Nv. 13-14)"},{id:273,name:"Seedot",method:"Hierba alta (1% normal; 20% oleada hierba alta, Nv. 13) (Esmeralda)"},{id:313,name:"Volbeat",method:"Hierba alta (1%, Nv. 13)"},{id:314,name:"Illumise",method:"Hierba alta (18%, Nv. 13-14)"},{id:283,name:"Surskit",method:"Intercambio desde Rubí/Zafiro (no salvaje en Esmeralda)",note:"Intercambio"},{id:118,name:"Goldeen",method:"Surf (1%, Nv. 20-30) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:341,name:"Corphish",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}], extra:{trainer:"Varios (Triatleta, etc.)",tutor:"",notes:"WikiDex (Esmeralda). Roselia y Surskit no son salvajes en Esmeralda (intercambio desde R/Z). Guardería Pokémon disponible."}},
+            {id:"er-guarderia-117",text:"Guardería Pokémon (dejar hasta 2 Pokémon para criar; suben niveles y pueden generar huevos)",cat:"Evento",type:"npc"}], mons:[{id:43,name:"Oddish",method:"Hierba alta (40%, Nv. 13-14)"},{id:261,name:"Poochyena",method:"Hierba alta (30%, Nv. 13-14)"},{id:314,name:"Illumise",method:"Hierba alta (18%, Nv. 13-14)"},{id:183,name:"Marill",method:"Hierba alta (10%, Nv. 13) / Surf (99%, Nv. 5-35)"},{id:313,name:"Volbeat",method:"Hierba alta (1%, Nv. 13)"},{id:273,name:"Seedot",method:"Hierba alta (1% normal; oleada 50%, Nv. 13) (Esmeralda)"},{id:315,name:"Roselia",method:"Intercambio desde Rubí/Zafiro (no salvaje en Esmeralda)",note:"Intercambio"},{id:283,name:"Surskit",method:"Intercambio desde Rubí/Zafiro (no salvaje en Esmeralda)",note:"Intercambio"},{id:118,name:"Goldeen",method:"Surf (1%, Nv. 20-30) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:341,name:"Corphish",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}], extra:{trainer:"Varios (Triatleta, etc.)",tutor:"",notes:"WikiDex (Esmeralda). Roselia y Surskit no son salvajes en Esmeralda (intercambio desde R/Z). Guardería Pokémon disponible."}},
 
       {id:"ruta-111-sur", num:28, type:"Ruta", name:"Ruta 111 (Sur)", req:"Ninguno", progress:"Cap. 6", later:"No", items:[
             {id:"er-mas-ps-111",text:"Más PS (al otro lado del río, junto a la casa de la familia Estratega)",cat:"Objeto",type:"visible"},
             {id:"er-elixir-max-111",text:"Elixir (entre los árboles solos al sureste de la casa de la familia Estratega)",cat:"Objeto",type:"visible"},
-            {id:"er-vestidura-111",text:"Vestidura (recompensa al derrotar a la familia Estratega)",cat:"Objeto",type:"npc"}], mons:[{id:27,name:"Sandshrew",method:"Hierba alta (35%, Nv. 19-21)"},{id:328,name:"Trapinch",method:"Hierba alta (35%, Nv. 19-21)"},{id:343,name:"Baltoy",method:"Hierba alta (20%, Nv. 19-21)"},{id:331,name:"Cacnea",method:"Hierba alta (10%, Nv. 20-22) (Esmeralda)"},{id:74,name:"Geodude",method:"Golpe Roca (100%, Nv. 5-20)"},{id:183,name:"Marill",method:"Surf (99%, Nv. 20-30)"},{id:118,name:"Goldeen",method:"Surf (1%, Nv. 20-30) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:339,name:"Barboach",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"},{id:283,name:"Surskit",method:"Intercambio desde Rubí/Zafiro (no salvaje en Esmeralda)",note:"Intercambio"}]},
+            {id:"er-vestidura-111",text:"Vestidura (recompensa al derrotar a la familia Estratega)",cat:"Objeto",type:"npc"}], mons:[{id:74,name:"Geodude",method:"Golpe Roca (100%, Nv. 5-20)"},{id:183,name:"Marill",method:"Surf (99%, Nv. 5-35)"},{id:118,name:"Goldeen",method:"Surf (1%, Nv. 20-30) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:339,name:"Barboach",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"},{id:283,name:"Surskit",method:"Intercambio desde Rubí/Zafiro (no salvaje en Esmeralda)",note:"Intercambio"}], extra:{trainer:"Familia Estratega (4 combates seguidos → Vestidura)",tutor:"",notes:"WikiDex (Esmeralda). Los encuentros del desierto (Sandshrew, Trapinch, Baltoy, Cacnea) pertenecen únicamente a Ruta 111 (Desierto)."}},
 
       {id:"ruta-112", num:29, type:"Ruta", name:"Ruta 112 / Ascensor Monte Cenizo", req:"Ninguno", progress:"Cap. 7", later:"No", items:[
             {id:"er-pepita-112",text:"Pepita (segundo desnivel bajando desde Pueblo Lavacalda)",cat:"Objeto",type:"visible"},
-            {id:"er-bayas-112",text:"Bayas Safre x4 y Bayas Meloc x4 (árboles de bayas en la parte norte)",cat:"Baya",type:"visible"}], mons:[{id:66,name:"Machop",method:"Hierba alta (25%, Nv. 15-17) (Esmeralda)"},{id:322,name:"Numel",method:"Hierba alta (75%, Nv. 14-17)"}], extra:{trainer:"Montañeros, Domingueras, etc.",tutor:"",notes:"Acceso al Teleférico del Monte Cenizo y a Senda Ígnea."}},
+            {id:"er-bayas-112",text:"Bayas Safre x4 y Bayas Meloc x4 (árboles de bayas en la parte norte)",cat:"Baya",type:"visible"}], mons:[{id:322,name:"Numel",method:"Hierba alta (75%, Nv. 14-16)"},{id:183,name:"Marill",method:"Hierba alta (25%, Nv. 14-16)"}], extra:{trainer:"Montañeros, Domingueras, etc.",tutor:"",notes:"WikiDex (Esmeralda). Acceso al Teleférico del Monte Cenizo y a Senda Ígnea. En Esmeralda aparecen Numel (75%) y Marill (25%); Machop NO aparece en Ruta 112 (aparece en Senda Ígnea y Desfiladero)."}},
 
       {id:"senda-ignea", num:30, type:"Cueva", name:"Senda Ígnea (Fiery Path)", req:"Fuerza/Romperrocas útil", progress:"Cap. 7", later:"No", items:[
             {id:"er-tm06",text:"MT06 Tóxico (al noroeste de la cueva, moviendo rocas con Fuerza)",cat:"MT",type:"visible",req:"Fuerza"},
-            {id:"er-piedra-fuego",text:"Piedra Fuego (al suroeste de la cueva, moviendo rocas con Fuerza)",cat:"Objeto",type:"visible",req:"Fuerza"}], mons:[{id:322,name:"Numel",method:"Cueva (30%, Nv. 15-16)"},{id:218,name:"Slugma",method:"Cueva (15%, Nv. 15)"},{id:324,name:"Torkoal",method:"Cueva (10%, Nv. 15) (Esmeralda)"},{id:66,name:"Machop",method:"Cueva (15%, Nv. 15-16)"},{id:88,name:"Grimer",method:"Cueva (15%, Nv. 14)"},{id:109,name:"Koffing",method:"Cueva (15%, Nv. 14-16)"}]},
+            {id:"er-piedra-fuego",text:"Piedra Fuego (al suroeste de la cueva, moviendo rocas con Fuerza)",cat:"Objeto",type:"visible",req:"Fuerza"}], mons:[{id:322,name:"Numel",method:"Cueva (30%, Nv. 15-16)"},{id:109,name:"Koffing",method:"Cueva (25%, Nv. 15-16)"},{id:324,name:"Torkoal",method:"Cueva (18%, Nv. 14-16)"},{id:66,name:"Machop",method:"Cueva (15%, Nv. 15-16)"},{id:218,name:"Slugma",method:"Cueva (10%, Nv. 15)"},{id:88,name:"Grimer",method:"Cueva (2%, Nv. 14)"}]},
 
       {id:"ruta-111-desierto", num:31, type:"Ruta", name:"Ruta 111 (Desierto)", req:"Gafas Aislantes / Go-Go Goggles", progress:"Cap. 7", later:"No", items:[
             {id:"er-tm37",text:"MT37 Tormenta Arena (sur del desierto)",cat:"MT",type:"visible"},
@@ -3728,7 +3798,7 @@
             {id:"er-proteina-111",text:"Proteína (roca al noroeste del Campista Doroteo, junto al montañero que habla de la Torre Espejismo; objeto oculto, Zahorí; solo Esmeralda)",cat:"Objeto",type:"oculto"},
             {id:"er-caramelo-raro-111",text:"Caramelo Raro (roca al este de la Dominguera Bertina; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"},
             {id:"er-polvoestelar-111",text:"Polvo Estelar (visible al norte del camino sur hacia Ruta 112)",cat:"Objeto",type:"visible"},
-            {id:"er-polvoestelar-111-oculto",text:"Polvo Estelar (centro del foso de arena, junto al Ruinamaníaco Dacio; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"}], mons:[{id:27,name:"Sandshrew",method:"Arena/Hierba desierto (35%, Nv. 20-24)"},{id:328,name:"Trapinch",method:"Arena/Hierba desierto (35%, Nv. 20-24)"},{id:343,name:"Baltoy",method:"Arena/Hierba desierto (20%, Nv. 20-23)"},{id:331,name:"Cacnea",method:"Arena/Hierba desierto (10%, Nv. 20-24) (Esmeralda)"}], extra:{trainer:"Ruinamaníaco, Campistas, Domingueras",tutor:"",notes:"Requiere Gafas Aislantes. Acceso a Ruinas Desierto (Regirock) y a Torre Espejismo (Bici de Carreras + Golpe Roca)."}},
+            {id:"er-polvoestelar-111-oculto",text:"Polvo Estelar (centro del foso de arena, junto al Ruinamaníaco Dacio; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"}], mons:[{id:27,name:"Sandshrew",method:"Arena del desierto (35%, Nv. 19-21)"},{id:328,name:"Trapinch",method:"Arena del desierto (35%, Nv. 19-21)"},{id:343,name:"Baltoy",method:"Arena del desierto (24%, Nv. 19-21)"},{id:331,name:"Cacnea",method:"Arena del desierto (6%, Nv. 20-22)"}], extra:{trainer:"Ruinamaníaco, Campistas, Domingueras",tutor:"",notes:"Requiere Gafas Aislantes. Acceso a Ruinas Desierto (Regirock) y a Torre Espejismo (Bici de Carreras + Golpe Roca)."}},
 
       {id:"torre-espejismo", num:32, type:"Cueva", name:"Torre Espejismo (Mirage Tower)", req:"Bicicleta de Carreras + Golpe Roca (desierto de la Ruta 111; la torre desaparece al tomar un fósil)", progress:"Cap. 7 (Emerald)", later:"Sí", items:[
             {id:"er-fosil-torre",text:"Fósil Raíz (último piso; solo puedes elegir uno de los dos fósiles y la torre desaparece; el otro se recupera en la Gruta Desértica de la Ruta 114 tras la Liga Pokémon)",cat:"Objeto Clave",type:"visible"},
@@ -3765,8 +3835,8 @@
             {id:"er-gruta-desertica-acceso",text:"Gruta Desértica (túnel post-Liga tras la casa del Fosilmaníaco; contiene el fósil no elegido en Torre Espejismo y Ditto salvaje)",cat:"Evento",type:"historia",req:"Superar Liga Pokémon"}], mons:[{id:333,name:"Swablu",method:"Hierba alta (40%, Nv. 15-17)"},{id:270,name:"Lotad",method:"Hierba alta (30%, Nv. 15-16)"},{id:271,name:"Lombre",method:"Hierba alta (20%, Nv. 16-18)"},{id:336,name:"Seviper",method:"Hierba alta (9%, Nv. 17-19) (Esmeralda)"},{id:274,name:"Nuzleaf",method:"Hierba alta (1%, Nv. 15) (raro)"},{id:283,name:"Surskit",method:"Intercambio desde Rubí/Zafiro (no salvaje en Esmeralda)",note:"Intercambio"},{id:335,name:"Zangoose",method:"Intercambio desde Rubí/Zafiro (no salvaje en Esmeralda)",note:"Intercambio"},{id:183,name:"Marill",method:"Surf (99%, Nv. 20-30)"},{id:118,name:"Goldeen",method:"Surf (1%, Nv. 20-30) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:339,name:"Barboach",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"},{id:74,name:"Geodude",method:"Golpe Roca (100%, Nv. 5-20)"}], extra:{trainer:"Pescadores, Domingueras, Pokémaníacos, etc.",tutor:"",notes:"WikiDex (Esmeralda). Zangoose y Surskit no son salvajes en Esmeralda (intercambio R/Z). Seviper y línea Lotad sí."}},
 
       {id:"gruta-desertica", num:36.1, type:"Cueva", name:"Gruta Desértica (Desert Underpass)", req:"Superar la Liga Pokémon (túnel tras casa del Fosilmaníaco, Ruta 114)", progress:"Postjuego", later:"Sí", items:[
-            {id:"er-fosil-gruta-desertica",text:"Fósil restante (Raíz o Garra), el que no elegiste en la Torre Espejismo (post-Liga)",cat:"Objeto Clave",type:"visible",req:"Superar Liga Pokémon"}], mons:[{id:132,name:"Ditto",method:"Cueva (50%, Nv. 38-45) — único lugar salvaje en Hoenn"},{id:294,name:"Loudred",method:"Cueva (30%, Nv. 38-44)"},{id:293,name:"Whismur",method:"Cueva (20%, Nv. 35-38)"}], extra:{trainer:"",tutor:"",notes:"WikiDex (Esmeralda). Gruta Desértica: acceso post-Liga desde túnel detrás de la casa del Fosilmaníaco (Ruta 114). Contiene el fósil no elegido y Ditto salvaje."}},
-      {id:"cascada-meteoro", num:37, type:"Cueva", name:"Cascada Meteoro", req:"Historia del Meteorito; Surf + Cascada para las zonas profundas; sala de Máximo Peñas tras la Liga", progress:"Cap. 7 / Post", later:"Parcial", items:[{id:"er-tm23",text:"MT23 Cola Férrea (requiere Cascada; al entrar, sube la escalera y luego la escalera a la izquierda de la sala)",cat:"MT",type:"visible",req:"Surf, Cascada"},{id:"er-piedra-lunar",text:"Piedra Lunar (pasando la catarata, al lado izquierdo, en una Poké Ball)",cat:"Objeto",type:"visible"},{id:"er-cura-total-meteoro",text:"Cura Total (siguiendo recto al entrar desde la Ruta 114, tras subir unas escaleras)",cat:"Objeto",type:"visible"},{id:"er-tm02",text:"MT02 Garra Dragón (en la sala trasera donde aparece Bagon; requiere Surf y Cascada)",cat:"MT",type:"visible",req:"Surf, Cascada"},{id:"er-mas-pp-meteoro",text:"Más PP (con Surf al este de la sala donde se consigue la MT02)",cat:"Objeto",type:"visible",req:"Surf, Cascada"},{id:"er-steven-meteor-falls",text:"Combate especial contra Máximo Peñas (Steven) en sala interior (post-Liga; una vez)",cat:"Evento",type:"historia",req:"Superar la Liga Pokémon"}], mons:[{id:41,name:"Zubat",method:"Sala principal: Cueva (65%, Nv. 16-20) / Surf (30%, Nv. 25-40)"},{id:42,name:"Golbat",method:"Sala principal/interior: Cueva (35%, Nv. 34-40) / Surf (30%, Nv. 30-40)"},{id:338,name:"Solrock",method:"Sala principal/interior: Cueva (25%, Nv. 33-39) (salvaje en Esmeralda)"},{id:371,name:"Bagon",method:"Sala interior pequeña (donde está MT02): Cueva (25%, Nv. 25-35) (exclusivo de esa sala)"},{id:337,name:"Lunatone",method:"Intercambio desde Rubí/Zafiro (no salvaje en Esmeralda)",note:"Intercambio"},{id:118,name:"Goldeen",method:"Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:339,name:"Barboach",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (80%, Nv. 25-35)"},{id:340,name:"Whiscash",method:"Supercaña (20%, Nv. 30-45)"}], extra:{trainer:"Máximo Peñas (post-Liga): Skarmory Nv.77, Claydol Nv.75, Aggron Nv.76, Cradily Nv.76, Armaldo Nv.76, Metagross Nv.78",tutor:"",notes:"WikiDex (Esmeralda). Separar Sala Principal y Sala Interior: Bagon solo en sala interior pequeña (25%). Solrock salvaje; Lunatone solo intercambio R/Z."}},
+            {id:"er-fosil-gruta-desertica",text:"Fósil restante (Raíz o Garra), el que no elegiste en la Torre Espejismo (post-Liga)",cat:"Objeto Clave",type:"visible",req:"Superar Liga Pokémon"}], mons:[{id:132,name:"Ditto",method:"Cueva (50%, Nv. 38-45) — único lugar salvaje en Hoenn"},{id:293,name:"Whismur",method:"Cueva (34%, Nv. 35-38)"},{id:294,name:"Loudred",method:"Cueva (16%, Nv. 38-44)"}], extra:{trainer:"",tutor:"",notes:"WikiDex (Esmeralda). Gruta Desértica: acceso post-Liga desde túnel detrás de la casa del Fosilmaníaco (Ruta 114). Contiene el fósil no elegido y Ditto salvaje."}},
+      {id:"cascada-meteoro", num:37, type:"Cueva", name:"Cascada Meteoro", req:"Historia del Meteorito; Surf + Cascada para las zonas profundas; sala de Máximo Peñas tras la Liga", progress:"Cap. 7 / Post", later:"Parcial", items:[{id:"er-tm23",text:"MT23 Cola Férrea (requiere Cascada; al entrar, sube la escalera y luego la escalera a la izquierda de la sala)",cat:"MT",type:"visible",req:"Surf, Cascada"},{id:"er-piedra-lunar",text:"Piedra Lunar (pasando la catarata, al lado izquierdo, en una Poké Ball)",cat:"Objeto",type:"visible"},{id:"er-cura-total-meteoro",text:"Cura Total (siguiendo recto al entrar desde la Ruta 114, tras subir unas escaleras)",cat:"Objeto",type:"visible"},{id:"er-tm02",text:"MT02 Garra Dragón (en la sala trasera donde aparece Bagon; requiere Surf y Cascada)",cat:"MT",type:"visible",req:"Surf, Cascada"},{id:"er-mas-pp-meteoro",text:"Más PP (con Surf al este de la sala donde se consigue la MT02)",cat:"Objeto",type:"visible",req:"Surf, Cascada"},{id:"er-steven-meteor-falls",text:"Combate especial contra Máximo Peñas (Steven) en sala interior (post-Liga; una vez)",cat:"Evento",type:"historia",req:"Superar la Liga Pokémon"}], mons:[{id:41,name:"Zubat",method:"Sala principal: Cueva (80%, Nv. 14-20) / Surf (90%, Nv. 5-35)"},{id:42,name:"Golbat",method:"Salas interiores: Cueva (50-65%, Nv. 33-40) / Surf (90%, Nv. 30-35)"},{id:338,name:"Solrock",method:"Sala principal (20%, Nv. 14-18) / Salas interiores (25-35%, Nv. 33-39) / Surf (10%, Nv. 5-35)"},{id:371,name:"Bagon",method:"Sala interior pequeña (donde está MT02): Cueva (25%, Nv. 25-35) (exclusivo de esa sala)"},{id:337,name:"Lunatone",method:"Intercambio desde Rubí/Zafiro (no salvaje en Esmeralda)",note:"Intercambio"},{id:118,name:"Goldeen",method:"Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:339,name:"Barboach",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (80-100%, Nv. 20-45)"},{id:340,name:"Whiscash",method:"Supercaña salas interiores (20%, Nv. 30-45)"}], extra:{trainer:"Máximo Peñas (post-Liga): Skarmory Nv.77, Claydol Nv.75, Aggron Nv.76, Cradily Nv.76, Armaldo Nv.76, Metagross Nv.78",tutor:"",notes:"WikiDex (Esmeralda). Separar Sala Principal y Sala Interior: Bagon solo en sala interior pequeña (25%). Solrock salvaje; Lunatone solo intercambio R/Z."}},
 
       {id:"desfiladero", num:38, type:"Cueva", name:"Desfiladero (Jagged Pass)", req:"Monte Cenizo / Bici Acrobática útil", progress:"Cap. 7", later:"No", items:[
             {id:"er-antiquemaduras-38",text:"Antiquemaduras (Desfiladero; al sureste, cerca de la Dominguera Diana)",cat:"Objeto",type:"visible"},
@@ -3778,7 +3848,7 @@
             {id:"er-pepita-38",text:"Pepita (objeto visible en zona de Guarida Magma/Desfiladero según tramo; ID preservado)",cat:"Objeto",type:"visible"},
             {id:"er-max-pp-38",text:"Más PP Máximo (objeto visible en zona de Guarida Magma/Desfiladero según tramo; ID preservado)",cat:"Objeto",type:"visible"},
             {id:"er-max-revivir-38",text:"Máximo Revivir (objeto visible en zona de Guarida Magma/Desfiladero según tramo; ID preservado)",cat:"Objeto",type:"visible"},
-            {id:"er-cuerda-huida-38",text:"Cuerda Huida (objeto visible en zona de Guarida Magma/Desfiladero según tramo; ID preservado)",cat:"Objeto",type:"visible"}], mons:[{id:322,name:"Numel",method:"Hierba alta (50%, Nv. 20-22)"},{id:66,name:"Machop",method:"Hierba alta (25%, Nv. 20-22) (Esmeralda)"},{id:325,name:"Spoink",method:"Hierba alta (25%, Nv. 20-22)"}], extra:{trainer:"Montañeros/Campistas",tutor:"",notes:"Desfiladero (Jagged Pass). Algunos ítems legacy (IDs preservados) corresponden a tramos asociados a Guarida Magma en este tracker; ver también entrada Guarida Magma."}},
+            {id:"er-cuerda-huida-38",text:"Cuerda Huida (objeto visible en zona de Guarida Magma/Desfiladero según tramo; ID preservado)",cat:"Objeto",type:"visible"}], mons:[{id:322,name:"Numel",method:"Hierba alta (55%, Nv. 20-22)"},{id:66,name:"Machop",method:"Hierba alta (25%, Nv. 20-22)"},{id:325,name:"Spoink",method:"Hierba alta (20%, Nv. 20-22)"}], extra:{trainer:"Montañeros/Campistas",tutor:"",notes:"Desfiladero (Jagged Pass). Algunos ítems legacy (IDs preservados) corresponden a tramos asociados a Guarida Magma en este tracker; ver también entrada Guarida Magma."}},
 
       {id:"monte-cenizo", num:42.4, type:"Cueva", name:"Monte Cenizo (Cima / Cráter)", req:"Teleférico (Ruta 112) / Desfiladero", progress:"Cap. 8-9", later:"No", items:[
             {id:"er-meteorito-cenizo",text:"Meteorito (recuperado de la máquina del Equipo Magma en la cima; entregarlo al Prof. Cozmo en Pueblo Pardal para obtener MT27 Retribución)",cat:"Objeto Clave",type:"historia"},
@@ -3810,7 +3880,7 @@
             {id:"er-baya-118",text:"Baya Zidra x4 (árboles de bayas en la orilla este; se puede rodear o usar Corte)",cat:"Baya",type:"visible"},
             {id:"er-hierro-118",text:"Hierro (en una de las rocas de la orilla, cerca del pescador; requiere Surf)",cat:"Objeto",type:"visible",req:"Surf"},
             {id:"er-hiperpocion-118",text:"Hiperpoción (al final de la ruta, entre desfiladero y acantilado)",cat:"Objeto",type:"visible"},
-            {id:"er-escama-corazon-118",text:"Escama Corazón (costa al oeste, en una piedra; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"}], mons:[{id:263,name:"Zigzagoon",method:"Hierba alta (30%, Nv. 24)"},{id:264,name:"Linoone",method:"Hierba alta (30%, Nv. 26)"},{id:309,name:"Electrike",method:"Hierba alta (30%, Nv. 24-26)"},{id:310,name:"Manectric",method:"Hierba alta (10%, Nv. 26) (raro)"},{id:352,name:"Kecleon",method:"Hierba alta (1%, Nv. 25) (raro) / encuentro especial invisible"},{id:278,name:"Wingull",method:"Hierba alta (19%, Nv. 25-27) / Surf (95%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (4%, Nv. 25-30)"},{id:72,name:"Tentacool",method:"Surf (1%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:318,name:"Carvanha",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (60%, Nv. 20-35)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"}]},
+            {id:"er-escama-corazon-118",text:"Escama Corazón (costa al oeste, en una piedra; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"}], mons:[{id:263,name:"Zigzagoon",method:"Hierba alta (30%, Nv. 24-26)"},{id:309,name:"Electrike",method:"Hierba alta (30%, Nv. 24-26)"},{id:278,name:"Wingull",method:"Hierba alta (19%, Nv. 25-27) / Surf (35%, Nv. 10-30)"},{id:264,name:"Linoone",method:"Hierba alta (10%, Nv. 26)"},{id:310,name:"Manectric",method:"Hierba alta (10%, Nv. 26)"},{id:352,name:"Kecleon",method:"Hierba alta (1%, Nv. 25) (raro)"},{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:318,name:"Carvanha",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (60%, Nv. 20-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"}]},
 
       {id:"ruta-119", num:42, type:"Ruta", name:"Ruta 119", req:"Surf", progress:"Cap. 8-9", later:"No", items:[
             {id:"er-hm02-vuelo",text:"MO02 Vuelo (entregada por Bruno/Aura tras evento del Instituto Meteorológico)",cat:"MT/MO",type:"visible"},
@@ -3827,7 +3897,7 @@
             {id:"er-baya-meluce-119",text:"Baya Meluce x4 (subiendo la cascada)",cat:"Baya",type:"visible"},
             {id:"er-baya-zanama-119",text:"Baya Zanama x2 (pasando la casa, subiendo las primeras escaleras y atravesando una zona de hierba alta)",cat:"Baya",type:"visible"},
             {id:"er-baya-zidra-119",text:"Baya Zidra x2 (pasando la casa, subiendo las primeras escaleras y atravesando una zona de hierba alta)",cat:"Baya",type:"visible"},
-            {id:"er-baya-grana-119",text:"Baya Grana x6 (saliendo de Ciudad Arborada)",cat:"Baya",type:"visible"}], mons:[{id:43,name:"Oddish",method:"Hierba alta (30%, Nv. 25-27)"},{id:263,name:"Zigzagoon",method:"Hierba alta (30%, Nv. 25)"},{id:264,name:"Linoone",method:"Hierba alta (30%, Nv. 25-27)"},{id:357,name:"Tropius",method:"Hierba alta (5%, Lv. 25-27) (raro)"},{id:352,name:"Kecleon",method:"Hierba alta (1%, Nv. 25) / Encuentro invisible (requiere Detector Devon)"},{id:278,name:"Wingull",method:"Hierba alta (4%, Nv. 26-27) / Surf (95%, Nv. 25-30)"},{id:279,name:"Pelipper",method:"Surf (4%, Nv. 25-30)"},{id:72,name:"Tentacool",method:"Surf (1%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:318,name:"Carvanha",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-35)"},{id:349,name:"Feebas",method:"Pesca (Caña Vieja/Buena/Supercaña, 50% en casillas válidas; solo en 6 casillas aleatorias de agua que cambian con la frase de moda de Pueblo Azuliza)"}], extra:{trainer:"Rangers, Ninjas, Bird Keepers",tutor:"",notes:"Feebas (Emerald): aparece solo en 6 casillas de agua aleatorias de Ruta 119; las casillas cambian al cambiar la frase de moda en Pueblo Azuliza. Caña Vieja/Buena/Supercaña puede pescarlo en esas casillas."}},
+            {id:"er-baya-grana-119",text:"Baya Grana x6 (saliendo de Ciudad Arborada)",cat:"Baya",type:"visible"}], mons:[{id:263,name:"Zigzagoon",method:"Hierba alta (30%, Nv. 25-27)"},{id:264,name:"Linoone",method:"Hierba alta (30%, Nv. 25-27)"},{id:43,name:"Oddish",method:"Hierba alta (30%, Nv. 24-27)"},{id:357,name:"Tropius",method:"Hierba alta (9%, Nv. 25-27)"},{id:352,name:"Kecleon",method:"Hierba alta (1%, Nv. 25) / Encuentro invisible (requiere Detector Devon)"},{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:318,name:"Carvanha",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"},{id:349,name:"Feebas",method:"Pesca (Caña Vieja/Buena/Supercaña, 50% en casillas válidas; solo en 6 casillas aleatorias de agua que cambian con la frase de moda de Pueblo Azuliza)"}], extra:{trainer:"Rangers, Ninjas, Bird Keepers",tutor:"",notes:"Feebas (Emerald): aparece solo en 6 casillas de agua aleatorias de Ruta 119; las casillas cambian al cambiar la frase de moda en Pueblo Azuliza. Caña Vieja/Buena/Supercaña puede pescarlo en esas casillas."}},
 
       {id:"instituto-meteorologico", num:43, type:"Cueva", name:"Instituto Meteorológico", req:"Ruta 119", progress:"Cap. 8-9", later:"No", items:[
             {id:"er-castform-agua-mistica",text:"Agua Mística (equipada en el Castform regalado tras derrotar al Equipo Aqua)",cat:"Objeto",type:"npc"},
@@ -3853,10 +3923,10 @@
             {id:"er-cura-total-120",text:"Cura Total (haciendo Surf en la primera plataforma)",cat:"Objeto",type:"visible",req:"Surf"},
             {id:"er-caramelo-raro-120",text:"Caramelo Raro x2 (al sur del agua suroeste tras surfearla, oculto Zahorí; y último cuadro tras árbol cortable al norte, oculto Zahorí)",cat:"Objeto",type:"oculto",req:"Surf/Corte"},
             {id:"er-bayas-120",text:"Árboles de bayas: Perasi x6 (Corte), Meloc x6, Frambu x3, Latano x3, Pinia x3, Peragu x3",cat:"Baya",type:"visible"},
-            {id:"er-baya-diaria-120",text:"Baya diaria al sureste de la Tumba Antigua (Higog/Wiki/Ango/Guaya/Pabaya según última cifra del ID de entrenador)",cat:"Baya",type:"npc"}], mons:[{id:261,name:"Poochyena",method:"Hierba alta (20%, Nv. 25-27)"},{id:262,name:"Mightyena",method:"Hierba alta (30%, Nv. 25-27)"},{id:43,name:"Oddish",method:"Hierba alta (20%, Nv. 25-26)"},{id:183,name:"Marill",method:"Hierba alta (15%, Nv. 25-27) / Surf (99%, Nv. 20-30)"},{id:359,name:"Absol",method:"Hierba alta (10%, Nv. 25-27) (raro)"},{id:273,name:"Seedot",method:"Hierba alta (20%, Nv. 25) (Esmeralda)"},{id:352,name:"Kecleon",method:"Hierba alta (5%, Nv. 25-27) / Encuentro invisible (requiere Detector Devon)"},{id:118,name:"Goldeen",method:"Surf (1%, Nv. 20-30) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:339,name:"Barboach",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}], extra:{trainer:"Ruimas e Inés, etc.",tutor:"",notes:"Ruta 120: Kecleon invisible desbloquea acceso a Ciudad Arborada. Acceso a Tumba Antigua (Registeel)."}},
+            {id:"er-baya-diaria-120",text:"Baya diaria al sureste de la Tumba Antigua (Higog/Wiki/Ango/Guaya/Pabaya según última cifra del ID de entrenador)",cat:"Baya",type:"npc"}], mons:[{id:262,name:"Mightyena",method:"Hierba alta (30%, Nv. 25-27)"},{id:43,name:"Oddish",method:"Hierba alta (25%, Nv. 25-27)"},{id:261,name:"Poochyena",method:"Hierba alta (20%, Nv. 25)"},{id:183,name:"Marill",method:"Hierba alta (15%, Nv. 25-27) / Surf (99%, Nv. 5-35)"},{id:359,name:"Absol",method:"Hierba alta (8%, Nv. 25-27) (raro)"},{id:273,name:"Seedot",method:"Hierba alta (1%, Nv. 25)"},{id:352,name:"Kecleon",method:"Hierba alta (1%, Nv. 25) / Encuentro invisible (requiere Detector Devon)"},{id:118,name:"Goldeen",method:"Surf (1%, Nv. 20-30) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:339,name:"Barboach",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}], extra:{trainer:"Ruimas e Inés, etc.",tutor:"",notes:"Ruta 120: Kecleon invisible desbloquea acceso a Ciudad Arborada. Acceso a Tumba Antigua (Registeel)."}},
 
       {id:"gruta-solar", num:45.2, type:"Cueva", name:"Gruta Solar (Scorched Slab)", req:"Surf (Ruta 120)", progress:"Cap. 9-10", later:"Sí", items:[
-            {id:"er-tm11-120",text:"MT11 Día Soleado (Gruta Solar, pedestal del fondo; acceso con Surf desde Ruta 120)",cat:"MT/MO",type:"visible",req:"Surf"}], mons:[{id:41,name:"Zubat",method:"Cueva (Nv. 18-26, 70%)"},{id:42,name:"Golbat",method:"Cueva (Nv. 26-30, 30%)"}], extra:{trainer:"",tutor:"",notes:"WikiDex (Esmeralda). Gruta Solar: cueva pequeña accesible por Surf en Ruta 120. MT11 Día Soleado al fondo."}},
+            {id:"er-tm11-120",text:"MT11 Día Soleado (Gruta Solar, pedestal del fondo; acceso con Surf desde Ruta 120)",cat:"MT/MO",type:"visible",req:"Surf"}], mons:[], extra:{trainer:"",tutor:"",notes:"WikiDex (Esmeralda). Gruta Solar: cueva pequeña accesible por Surf en Ruta 120. No hay Pokémon salvajes en 3.ª generación; contiene MT11 Día Soleado al fondo."}},
       {id:"ruta-121", num:46, type:"Ruta", name:"Ruta 121 / Acceso Safari", req:"Ninguno", progress:"Cap. 9", later:"No", items:[
             {id:"er-zinc-121",text:"Zinc (al sur de las Estudiantes Cati-Feli; solo Esmeralda)",cat:"Objeto",type:"visible"},
             {id:"er-cura-total-121",text:"Cura Total (al entrar en la zona de las flores; exclusivo de Esmeralda)",cat:"Objeto",type:"visible"},
@@ -3866,7 +3936,7 @@
             {id:"er-mas-ps-121",text:"Más PS (a la entrada de la ruta, parte sur; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"},
             {id:"er-pepita-121",text:"Pepita (por las flores en la zona norte; requiere Corte; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto",req:"Corte"},
             {id:"er-max-revivir-121",text:"Máximo Revivir (cuadro sin hierba alta entre los entrenadores guays; oculto, Zahorí; solo Esmeralda)",cat:"Objeto",type:"oculto"},
-            {id:"er-bayas-121",text:"Árboles de bayas: Caquic x2, Perasi x2, Safre x2, Atania x2 y Latano x6 (entradas oeste/este)",cat:"Baya",type:"visible"}], mons:[{id:43,name:"Oddish",method:"Hierba alta (40%, Nv. 26-28)"},{id:44,name:"Gloom",method:"Hierba alta (10%, Nv. 28)"},{id:261,name:"Poochyena",method:"Hierba alta (20%, Nv. 26)"},{id:262,name:"Mightyena",method:"Hierba alta (20%, Nv. 26-28)"},{id:278,name:"Wingull",method:"Hierba alta (9%, Nv. 26-27) / Surf (94%, Nv. 25-30)"},{id:353,name:"Shuppet",method:"Hierba alta (9%, Nv. 26)"},{id:352,name:"Kecleon",method:"Hierba alta (2%, Nv. 25) (raro)"},{id:72,name:"Tentacool",method:"Surf (6%, Nv. 25-30) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (6%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 25-45)"}]},
+            {id:"er-bayas-121",text:"Árboles de bayas: Caquic x2, Perasi x2, Safre x2, Atania x2 y Latano x6 (entradas oeste/este)",cat:"Baya",type:"visible"}], mons:[{id:353,name:"Shuppet",method:"Hierba alta (30%, Nv. 26-28)"},{id:261,name:"Poochyena",method:"Hierba alta (20%, Nv. 26)"},{id:262,name:"Mightyena",method:"Hierba alta (20%, Nv. 26-28)"},{id:43,name:"Oddish",method:"Hierba alta (15%, Nv. 26-28)"},{id:278,name:"Wingull",method:"Hierba alta (9%, Nv. 26-28) / Surf (35%, Nv. 10-30)"},{id:44,name:"Gloom",method:"Hierba alta (5%, Nv. 28)"},{id:352,name:"Kecleon",method:"Hierba alta (1%, Nv. 25) (raro)"},{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}]},
 
       {id:"zona-safari", num:47, type:"Especial", name:"Zona Safari (Hoenn)", req:"500₽ entrada (Tubo Pokécubos); extensiones post-Liga", progress:"Cap. 9-10", later:"Parcial", items:[
             {id:"er-tm22",text:"MT22 Rayo Solar (Área 2 Noroeste, requiere Surf)",cat:"MT",type:"visible",req:"Surf"},
@@ -3941,9 +4011,9 @@
             {id:"er-mt38-calagua",text:"MT38 Llamarada (Centro Comercial de Calagua, 4.ª planta, compra)",cat:"MT/MO",type:"tienda"},
             {id:"er-quita-movimientos-calagua",text:"Quita-movimientos (casa al este del Centro Comercial; único en Hoenn para olvidar MOs)",cat:"Evento",type:"npc"},
             {id:"er-azotea-calagua",text:"Azotea Centro Comercial: máquinas expendedoras (Agua Fresca, Refresco, Limonada) y evento TV Liquidación post-Liga (decoración Base Secreta)",cat:"Evento",type:"npc"}], mons:[
-            {id:72,name:"Tentacool",method:"Surf (65%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},
-            {id:278,name:"Wingull",method:"Surf (30%, Nv. 10-30)"},
-            {id:279,name:"Pelipper",method:"Surf (4%, Nv. 25-30)"},
+            {id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},
+            {id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},
+            {id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},
             {id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},
             {id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (85%, Nv. 25-45)"},
             {id:120,name:"Staryu",method:"Supercaña (15%, Nv. 25-30)"}]},
@@ -3994,10 +4064,10 @@
             {id:"er-escama-corazon-124",text:"Escama Corazón x2 (Ruta 124, buceando zona este y zona sureste; objetos ocultos, Zahorí)",cat:"Objeto",type:"oculto",req:"Buceo"},
             {id:"er-calcio-124",text:"Calcio (Ruta 124, buceando zona norte; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto",req:"Buceo"},
             {id:"er-carburante-124",text:"Carburante (Ruta 124, buceando zona central; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto",req:"Buceo"},
-            {id:"er-perla-124",text:"Perla (Ruta 124, buceando zona noreste; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto",req:"Buceo"}], mons:[{id:72,name:"Tentacool",method:"Surf (65%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (30%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (95%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (5%, Nv. 30-35)"},{id:170,name:"Chinchou",method:"Buceo (30%, Nv. 20-30)"},{id:366,name:"Clamperl",method:"Buceo (65%, Nv. 20-35)"},{id:369,name:"Relicanth",method:"Buceo (5%, Nv. 30-35)"}], extra:{trainer:"Buceadores/Nadadores (varios)",tutor:"",notes:"Ruta 124: Casa del Buscatesoros (Partes por piedras). Buceo con Relicanth/Clamperl/Chinchou."}},
+            {id:"er-perla-124",text:"Perla (Ruta 124, buceando zona noreste; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto",req:"Buceo"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (60%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"},{id:170,name:"Chinchou",method:"Buceo (30%, Nv. 20-30)"},{id:366,name:"Clamperl",method:"Buceo (65%, Nv. 20-35)"},{id:369,name:"Relicanth",method:"Buceo (5%, Nv. 30-35)"}], extra:{trainer:"Buceadores/Nadadores (varios)",tutor:"",notes:"Ruta 124: Casa del Buscatesoros (Partes por piedras). Buceo con Relicanth/Clamperl/Chinchou."}},
 
       {id:"ruta-125", num:53.1, type:"Ruta", name:"Ruta 125 (mar)", req:"Surf", progress:"Cap. 10-11", later:"Sí", items:[
-            {id:"er-perla-grande-125",text:"Perla Grande (Ruta 125, tras luchar con un Ornitólogo y un Pokéabu; solo Esmeralda)",cat:"Objeto",type:"visible"}], mons:[{id:72,name:"Tentacool",method:"Surf (65%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (30%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (95%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (5%, Nv. 30-35)"}], extra:{trainer:"Nadadores/Ornitólogos",tutor:"",notes:"Ruta 125: acceso a Cueva Cardumen (costa norte). Sin buceo."}},
+            {id:"er-perla-grande-125",text:"Perla Grande (Ruta 125, tras luchar con un Ornitólogo y un Pokéabu; solo Esmeralda)",cat:"Objeto",type:"visible"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (60%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"}], extra:{trainer:"Nadadores/Ornitólogos",tutor:"",notes:"Ruta 125: acceso a Cueva Cardumen (costa norte). Sin buceo."}},
 
       {id:"ruta-126", num:53.2, type:"Ruta", name:"Ruta 126 (mar / buceo)", req:"Surf/Buceo", progress:"Cap. 10-11", later:"Sí (bajo agua)", items:[
             {id:"er-perla-grande-126",text:"Perla Grande (Ruta 126, buceando lado este en montaña de arena entre la hierba; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto",req:"Buceo"},
@@ -4008,7 +4078,7 @@
             {id:"er-fragmento-amarillo-126",text:"Parte Amarilla (Ruta 126, buceando lado oeste en montaña de arena; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto",req:"Buceo"},
             {id:"er-fragmento-azul-126",text:"Parte Azul (Ruta 126, buceando lado suroeste en montaña de arena; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto",req:"Buceo"},
             {id:"er-fragmento-verde-126",text:"Parte Verde (Ruta 126, superficie buceando extremo noroeste cerca de las rocas; accesible desde Ruta 124)",cat:"Objeto",type:"visible",req:"Buceo"},
-            {id:"er-perla-126",text:"Perla (Ruta 126, buceando lado oeste en montaña de arena; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto",req:"Buceo"}], mons:[{id:72,name:"Tentacool",method:"Surf (65%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (30%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (95%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (5%, Nv. 30-35)"},{id:170,name:"Chinchou",method:"Buceo (30%, Nv. 20-30)"},{id:366,name:"Clamperl",method:"Buceo (65%, Nv. 20-35)"},{id:369,name:"Relicanth",method:"Buceo (5%, Nv. 30-35)"}], extra:{trainer:"Buceadores/Nadadores",tutor:"",notes:"Ruta 126: buceo hacia Arrecípolis y zonas submarinas (Partes/objetos ocultos)."}},
+            {id:"er-perla-126",text:"Perla (Ruta 126, buceando lado oeste en montaña de arena; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto",req:"Buceo"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (60%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"},{id:170,name:"Chinchou",method:"Buceo (30%, Nv. 20-30)"},{id:366,name:"Clamperl",method:"Buceo (65%, Nv. 20-35)"},{id:369,name:"Relicanth",method:"Buceo (5%, Nv. 30-35)"}], extra:{trainer:"Buceadores/Nadadores",tutor:"",notes:"Ruta 126: buceo hacia Arrecípolis y zonas submarinas (Partes/objetos ocultos)."}},
 
         {id:"cueva-cardumen", num:54, type:"Cueva", name:"Cueva Cardumen", req:"Surf/Fuerza/Acrobática", progress:"Cap. 10-11", later:"Sí", items:[
             {id:"er-caramelo-raro-cardumen",text:"Caramelo Raro (sala interior, al este del montículo central)",cat:"Objeto",type:"visible"},
@@ -4033,18 +4103,16 @@
             {id:"er-tm04",text:"MT04 Paz Mental (recompensa Gimnasio de Algaria)",cat:"MT",type:"npc"},
             {id:"er-beldum-algaria",text:"Beldum (regalo post-Liga en casa de Máximo Peñas, Poké Ball sobre la mesa; Nv. 5)",cat:"Evento",type:"npc",req:"Superar Liga Pokémon"},
             {id:"er-centro-espacial-algaria",text:"Centro Espacial de Algaria: evento Equipo Magma + combate doble junto a Máximo Peñas (recompensa Piedra Solar)",cat:"Evento",type:"historia"},
-            {id:"er-wingull-algaria",text:"Wingull de Ciudad Algaria (hablar con él para activar entrega de Hierba Mental en Ciudad Arborada)",cat:"Evento",type:"npc"}], mons:[{id:374,name:"Beldum",method:"Regalo (casa de Máximo Peñas, post-Liga; Nv. 5)"}], extra:{trainer:"Gimnasio doble Psíquico (Vito y Leti)",tutor:"Puño Dinámico (Dynamic Punch)",notes:"Algaria: Centro Espacial (evento Magma + doble con Steven) -> MO08 Buceo en casa de Steven. Beldum post-Liga."}},
+            {id:"er-wingull-algaria",text:"Wingull de Ciudad Algaria (hablar con él para activar entrega de Hierba Mental en Ciudad Arborada)",cat:"Evento",type:"npc"}], mons:[{id:374,name:"Beldum",method:"Regalo (casa de Máximo Peñas, post-Liga; Nv. 5)"},{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (60%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"}], extra:{trainer:"Gimnasio doble Psíquico (Vito y Leti)",tutor:"Puño Dinámico (Dynamic Punch)",notes:"Algaria: Centro Espacial (evento Magma + doble con Steven) -> MO08 Buceo en casa de Steven. Beldum post-Liga."}},
 
               {id:"caverna-abisal", num:56.1, type:"Cueva", name:"Caverna Abisal (Seafloor Cavern)", req:"Surf/Buceo + Fuerza/Golpe Roca", progress:"Cap. 10-11", later:"No", items:[
             {id:"er-tm26-caverna-abisal",text:"MT26 Terremoto (Caverna Abisal; cámara previa al fondo)",cat:"MT",type:"visible"},
             {id:"er-evento-caverna-abisal",text:"Evento de historia: combate contra Aquiles/Archie (Mightyena Nv. 41, Crobat Nv. 41, Sharpedo Nv. 43) y escena del despertar de Kyogre con la Esfera Roja",cat:"Evento",type:"historia"}], mons:[
-            {id:41,name:"Zubat",method:"Salas terrestres (caminar): Nv. 26-34 (70%)"},
-            {id:42,name:"Golbat",method:"Salas terrestres (caminar): Nv. 30-36 (30%)"},
-            {id:72,name:"Tentacool",method:"Salas inundadas (Surf): Nv. 25-35 (60%) / Pesca (Caña Buena)"},
-            {id:73,name:"Tentacruel",method:"Salas inundadas (Surf): Nv. 30-35 (30%)"},
-            {id:279,name:"Pelipper",method:"Salas inundadas (Surf): Nv. 30-35 (10%)"},
-            {id:129,name:"Magikarp",method:"Pesca (Caña Vieja/Buena)"},
-            {id:320,name:"Wailmer",method:"Pesca (Caña Buena/Supercaña)"}], extra:{trainer:"Equipo Aqua + Aquiles/Archie (Mightyena Nv. 41, Crobat Nv. 41, Sharpedo Nv. 43)",tutor:"",notes:"WikiDex (Esmeralda). Caverna Abisal: laberinto de corrientes unidireccionales (salas 3-5), acertijo de rocas con Fuerza y Golpe Roca (salas 6-7) y cámara del fondo."}},
+            {id:41,name:"Zubat",method:"Salas terrestres (90%, Nv. 28-35) / Surf (35%, Nv. 5-35)"},
+            {id:42,name:"Golbat",method:"Salas terrestres (10%, Nv. 33-36) / Surf (5%, Nv. 30-35)"},
+            {id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},
+            {id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},
+            {id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (100%, Nv. 20-45)"}], extra:{trainer:"Equipo Aqua + Aquiles/Archie (Mightyena Nv. 41, Crobat Nv. 41, Sharpedo Nv. 43)",tutor:"",notes:"WikiDex (Esmeralda). Caverna Abisal: laberinto de corrientes unidireccionales (salas 3-5), acertijo de rocas con Fuerza y Golpe Roca (salas 6-7) y cámara del fondo."}},
       {id:"base-oculta-aqua", num:56, type:"Cueva", name:"Guarida Aqua (Ciudad Calagua)", req:"Historia (playa noreste de Calagua)", progress:"Cap. 10-11", later:"No", items:[
             {id:"er-master-ball-aqua",text:"Master Ball (sala del tesoro; recoger antes de derrotar a Aquiles/Silvano y que zarpe el submarino, o se pierde)",cat:"Poké Ball",type:"visible"},
             {id:"er-pepita-aqua",text:"Pepita (sala del tesoro, junto a Electrode trampa)",cat:"Objeto",type:"visible"},
@@ -4053,7 +4121,7 @@
             {id:"er-elixir-maximo-aqua",text:"Elixir Máximo (objeto visible en la guarida)",cat:"Objeto",type:"visible"},
             {id:"er-mas-pp-aqua",text:"Más PP (objeto visible en la guarida)",cat:"Objeto",type:"visible"},
             {id:"er-escama-corazon-caverna-abisal-oculta",text:"Escama Corazón (objeto oculto en la guarida; Zahorí)",cat:"Objeto",type:"oculto"},
-            {id:"er-cuerda-huida-caverna-abisal",text:"Cuerda Huida (objeto oculto en la guarida; Zahorí)",cat:"Objeto",type:"oculto"}], mons:[{id:41,name:"Zubat",method:"Cueva (tierra)"},{id:42,name:"Golbat",method:"Cueva (tierra)"},{id:72,name:"Tentacool",method:"Surf (60%) / Caña Buena (20%)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%) / Caña Buena (60%)"},{id:320,name:"Wailmer",method:"Caña Buena (20%) / Supercaña (100%)"},{id:101,name:"Electrode",method:"Estático (trampa Poké Ball, Nv. 30) — 2 encuentros (sala del tesoro)"}], extra:{trainer:"Equipo Aqua (Aquiles/Archie)",tutor:"",notes:"WikiDex (Esmeralda). Guarida Aqua en Ciudad Calagua (playa noreste). 2 Electrode Nv.30 en sala del tesoro junto a Master Ball y Pepita. Master Ball es perdible si zarpa el submarino."}},
+            {id:"er-cuerda-huida-caverna-abisal",text:"Cuerda Huida (objeto oculto en la guarida; Zahorí)",cat:"Objeto",type:"oculto"}], mons:[{id:101,name:"Electrode",method:"Estático (trampa Poké Ball, Nv. 30) — 2 encuentros (sala del tesoro)"}], extra:{trainer:"Equipo Aqua (Aquiles/Archie)",tutor:"",notes:"WikiDex (Esmeralda). Guarida Aqua en Ciudad Calagua (playa noreste). Sin encuentros salvajes en cueva/agua; solo 2 Electrode estáticos Nv. 30 en la sala del tesoro junto a Master Ball y Pepita. La Master Ball se pierde si zarpa el submarino."}},
         {id:"caverna-origen", num:57, type:"Ciudad", name:"Arrecípolis", req:"Historia (Buceo/Cascada según avance)", progress:"Cap. 11-12", later:"No", items:[
             {id:"er-hm07-sootopolis",text:"MO07 Cascada (entregada por Plubio, Campeón, durante el evento de Caverna Origen)",cat:"MT/MO",type:"npc"},
             {id:"er-tm31-sootopolis",text:"MT31 Demolición (karateka con Kecleon en casa al norte de la Tienda Pokémon)",cat:"MT/MO",type:"npc"},
@@ -4062,13 +4130,13 @@
             {id:"er-tm03-sootopolis",text:"MT03 Hidropulso (recompensa del Gimnasio de Arrecípolis; Galano)",cat:"MT",type:"npc"},
             {id:"er-bayas-sootopolis",text:"Bayas diarias (Kiri/Dulcinea en la parte izquierda de la ciudad; 2 bayas distintas al día)",cat:"Baya",type:"npc"},
             {id:"er-tutor-doble-filo",text:"Tutor de movimientos: Doble Filo (Double-Edge) — anciano dentro del Centro Pokémon de Arrecípolis (enseñanza única por partida)",cat:"Evento",type:"npc"},
-            {id:"er-concurso-seedot-lotad",text:"Concurso de tamaño de Seedot/Lotad (casa del Concurso de Semillas; premio Más PP cada vez que se bate el récord)",cat:"Evento",type:"npc"}], mons:[{id:129,name:"Magikarp",method:"Surf (100%, Nv. 5-35) / Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:130,name:"Gyarados",method:"Supercaña (100%, Nv. 5-45)"}], extra:{trainer:"Gimnasio Agua (Galano, 8.º líder)",tutor:"Doble Filo (Double-Edge)",notes:"Arrecípolis: Plubio entrega MO07 Cascada (evento Caverna Origen); Galano entrega Medalla Lluvia y MT03. Kiri da 2 bayas diarias. Concurso tamaño Seedot/Lotad da Más PP al batir récord."}},
+            {id:"er-concurso-seedot-lotad",text:"Concurso de tamaño de Seedot/Lotad (casa del Concurso de Semillas; premio Más PP cada vez que se bate el récord)",cat:"Evento",type:"npc"}], mons:[{id:129,name:"Magikarp",method:"Surf (100%, Nv. 5-35) / Caña Vieja (70%, Nv. 5-10) / Caña Buena (100%, Nv. 10-30) / Supercaña (80%, Nv. 30-35)"},{id:72,name:"Tentacool",method:"Caña Vieja (30%, Nv. 5-10)"},{id:130,name:"Gyarados",method:"Supercaña (20%, Nv. 5-45)"}], extra:{trainer:"Gimnasio Agua (Galano, 8.º líder)",tutor:"Doble Filo (Double-Edge)",notes:"Arrecípolis: Plubio entrega MO07 Cascada (evento Caverna Origen); Galano entrega Medalla Lluvia y MT03. Kiri da 2 bayas diarias. Concurso tamaño Seedot/Lotad da Más PP al batir récord."}},
 
         {id:"cueva-origen", num:57.1, type:"Cueva", name:"Caverna Origen", req:"Historia (crisis Groudon/Kyogre)", progress:"Cap. 11-12", later:"No", items:[
-            {id:"er-evento-caverna-origen",text:"Evento de historia: diálogo con Plubio/Máximo y despertar de Rayquaza (sin legendario capturable aquí en Esmeralda)",cat:"Evento",type:"historia"}], mons:[], extra:{trainer:"",tutor:"",notes:"WikiDex (Esmeralda). Caverna Origen: solo evento narrativo (crisis Kyogre/Groudon). Rayquaza se captura en Pilar Celeste, no aquí."}},
+            {id:"er-evento-caverna-origen",text:"Evento de historia: diálogo con Plubio/Máximo y despertar de Rayquaza (sin legendario capturable aquí en Esmeralda)",cat:"Evento",type:"historia"}], mons:[{id:41,name:"Zubat",method:"Entrada (90%, Nv. 28-35) / Piso 1 (60%, Nv. 30-34)"},{id:302,name:"Sableye",method:"Piso 1 (30%, Nv. 30-34)"},{id:42,name:"Golbat",method:"Entrada y Piso 1 (10%, Nv. 33-36)"}], extra:{trainer:"",tutor:"",notes:"WikiDex (Esmeralda). Caverna Origen: evento narrativo (crisis Kyogre/Groudon). Encuentros salvajes en Entrada/Piso 1; Rayquaza se captura en Pilar Celeste."}},
         {id:"pilar-celeste", num:58, type:"Cueva", name:"Pilar Celeste", req:"Historia + Bici de Carreras (subida agrietada)", progress:"Historia/Postjuego", later:"Sí", items:[
             {id:"er-pilar-celeste-1a",text:"1.ª visita (historia): despertar a Rayquaza para detener a Kyogre/Groudon en Arrecípolis",cat:"Evento",type:"historia"},
-            {id:"er-pilar-celeste-captura",text:"2.ª visita (captura): Rayquaza disponible en la cima (requiere Bici de Carreras; posible incluso antes de la Liga en Esmeralda)",cat:"Evento",type:"historia"}], mons:[{id:42,name:"Golbat",method:"Pisos 1 y 3: (30%, Nv. 48-52) / Piso 5: (25%, Nv. 48-52)"},{id:302,name:"Sableye",method:"Pisos 1 y 3: (30%, Nv. 48-52) / Piso 5: (25%, Nv. 48-52)"},{id:344,name:"Claydol",method:"Pisos 1 y 3: (25%, Nv. 50-54) / Piso 5: (25%, Nv. 50-54)"},{id:354,name:"Banette",method:"Pisos 1 y 3: (15%, Nv. 50-54) / Piso 5: (15%, Nv. 50-54)"},{id:334,name:"Altaria",method:"Piso 5: (10%, Nv. 56-60)"},{id:384,name:"Rayquaza",method:"Legendario estático (Nv. 70, cima; encuentro único)"}], extra:{trainer:"",tutor:"",notes:"WikiDex (Esmeralda). P1/P3: Golbat 30%, Sableye 30%, Claydol 25%, Banette 15%. P5: Golbat 25%, Sableye 25%, Claydol 25%, Banette 15%, Altaria 10%. Requiere Bici de Carreras para suelos agrietados."}},
+            {id:"er-pilar-celeste-captura",text:"2.ª visita (captura): Rayquaza disponible en la cima (requiere Bici de Carreras; posible incluso antes de la Liga en Esmeralda)",cat:"Evento",type:"historia"}], mons:[{id:302,name:"Sableye",method:"Pisos 1, 3 y 5 (30%, Nv. 33-34)"},{id:42,name:"Golbat",method:"Pisos 1, 3 y 5 (30%, Nv. 34-35)"},{id:344,name:"Claydol",method:"Pisos 1 y 3 (25%, Nv. 36-38) / Piso 5 (19%, Nv. 36-37)"},{id:354,name:"Banette",method:"Pisos 1, 3 y 5 (15%, Nv. 37-38)"},{id:334,name:"Altaria",method:"Piso 5 (6%, Nv. 38-39)"},{id:384,name:"Rayquaza",method:"Legendario estático (Nv. 70, cima; encuentro único)"}], extra:{trainer:"",tutor:"",notes:"WikiDex (Esmeralda). P1/P3: Sableye 30%, Golbat 30%, Claydol 25%, Banette 15%. P5: Sableye 30%, Golbat 30%, Claydol 19%, Banette 15%, Altaria 6%. Requiere Bici de Carreras para suelos agrietados."}},
 
         {id:"ruta-127", num:59, type:"Ruta", name:"Ruta 127 (mar)", req:"Surf/Buceo", progress:"Cap. 10-11", later:"Sí", items:[
             {id:"er-rare-candy-127",text:"Caramelo Raro (al noroeste del mapa, entre los árboles; solo Esmeralda)",cat:"Objeto",type:"visible"},
@@ -4082,25 +4150,25 @@
       {id:"ruta-128", num:60, type:"Ruta", name:"Ruta 128 (mar / buceo)", req:"Surf/Buceo", progress:"Cap. 10-11", later:"Sí", items:[
             {id:"er-miracle-seed",text:"Proteína (Ruta 128, centro, oculta en roca con Buceo, Zahorí)",type:"oculto",cat:"Objeto",req:"Buceo"},
             {id:"er-perla-128",text:"Perla (Ruta 128, al este, oculta en roca con Buceo, Zahorí)",type:"oculto",cat:"Objeto",req:"Buceo"},
-            {id:"er-escama-corazon-128",text:"Escama Corazón x3 (Ruta 128; objetos ocultos en bancos de arena/rocas con Buceo, Zahorí)",type:"oculto",cat:"Objeto",req:"Buceo"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (30%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (4%, Nv. 25-30)"},{id:73,name:"Tentacruel",method:"Surf (6%, Nv. 30-35)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 25-45)"},{id:222,name:"Corsola",method:"Caña Buena (20%, Nv. 10-30)"},{id:370,name:"Luvdisc",method:"Supercaña (45%, Nv. 30-35)"},{id:319,name:"Sharpedo",method:"Supercaña (10%, Nv. 30-35)"}], extra:{trainer:"Nadadores/Buceadores",tutor:"",notes:"Ruta 128: acceso por Buceo a Caverna Abisal (Seafloor Cavern). Escama Corazón x3 ocultas (Zahorí)."}},
+            {id:"er-escama-corazon-128",text:"Escama Corazón x3 (Ruta 128; objetos ocultos en bancos de arena/rocas con Buceo, Zahorí)",type:"oculto",cat:"Objeto",req:"Buceo"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 30-45)"},{id:370,name:"Luvdisc",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (40%, Nv. 30-35)"},{id:222,name:"Corsola",method:"Supercaña (15%, Nv. 30-35)"}], extra:{trainer:"Nadadores/Buceadores",tutor:"",notes:"Ruta 128: acceso por Buceo a Caverna Abisal (Seafloor Cavern). Escama Corazón x3 ocultas (Zahorí)."}},
 
-      {id:"ruta-129", num:60.1, type:"Ruta", name:"Ruta 129 (mar)", req:"Surf", progress:"Cap. 10-11", later:"Sí", items:[], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (4%, Nv. 25-30)"},{id:321,name:"Wailord",method:"Surf (1%, Nv. 25-30) (raro)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 25-45)"},{id:370,name:"Luvdisc",method:"Supercaña (45%, Nv. 30-35)"},{id:319,name:"Sharpedo",method:"Supercaña (10%, Nv. 30-35)"}], extra:{trainer:"Nadadores",tutor:"",notes:"Ruta 129: Wailord 1% en Surf (muy raro)."}},
+      {id:"ruta-129", num:60.1, type:"Ruta", name:"Ruta 129 (mar)", req:"Surf", progress:"Cap. 10-11", later:"Sí", items:[], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (4%, Nv. 25-30)"},{id:321,name:"Wailord",method:"Surf (1%, Nv. 25-30) (raro)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (60%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"}], extra:{trainer:"Nadadores",tutor:"",notes:"Ruta 129: Wailord 1% en Surf (muy raro)."}},
 
-      {id:"ruta-130", num:60.2, type:"Ruta", name:"Ruta 130 (mar)", req:"Surf", progress:"Cap. 11", later:"Sí", items:[], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (30%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 25-45)"},{id:222,name:"Corsola",method:"Caña Buena (20%, Nv. 10-30) / Caña Vieja (raro, zonas rocosas)"},{id:370,name:"Luvdisc",method:"Supercaña (45%, Nv. 30-35)"},{id:319,name:"Sharpedo",method:"Supercaña (10%, Nv. 30-35)"},{id:360,name:"Wynaut",method:"Isla Espejismo (hierba, Nv. 5-50): aparece solo cuando la Isla Espejismo está activa",note:"Isla Espejismo"}], extra:{trainer:"Nadadores",tutor:"",notes:"Ruta 130: acceso a Isla Espejismo (aparición diaria aleatoria según número secreto del Pokémon en equipo). Isla Espejismo: Wynaut salvaje y Baya Lichi (única)."}},
+      {id:"ruta-130", num:60.2, type:"Ruta", name:"Ruta 130 (mar)", req:"Surf", progress:"Cap. 11", later:"Sí", items:[], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (60%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"},{id:360,name:"Wynaut",method:"Isla Espejismo (hierba, 100%, Nv. 5-50): aparece solo cuando la Isla Espejismo está activa",note:"Isla Espejismo"}], extra:{trainer:"Nadadores",tutor:"",notes:"Ruta 130: acceso a Isla Espejismo (aparición diaria aleatoria según número secreto del Pokémon en equipo). Isla Espejismo: Wynaut salvaje y Baya Lichi (única)."}},
 
-      {id:"ruta-131", num:61, type:"Ruta", name:"Ruta 131 (mar)", req:"Surf", progress:"Cap. 11", later:"Sí", items:[], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (30%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 25-45)"},{id:222,name:"Corsola",method:"Caña Buena (20%, Nv. 10-30)"},{id:370,name:"Luvdisc",method:"Supercaña (45%, Nv. 30-35)"},{id:319,name:"Sharpedo",method:"Supercaña (10%, Nv. 30-35)"}], extra:{trainer:"Nadadores",tutor:"",notes:"Ruta 131: conecta Pueblo Oromar con Pilar Celeste."}},
+      {id:"ruta-131", num:61, type:"Ruta", name:"Ruta 131 (mar)", req:"Surf", progress:"Cap. 11", later:"Sí", items:[], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (60%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"}], extra:{trainer:"Nadadores",tutor:"",notes:"Ruta 131: conecta Pueblo Oromar con Pilar Celeste."}},
 
       {id:"ruta-131-pacifidlog", num:61.1, type:"Pueblo", name:"Pueblo Oromar (Pacifidlog)", req:"Surf", progress:"Cap. 11", later:"Sí", items:[
             {id:"er-tutor-explosion",text:"Tutor de movimientos: Explosión (Explosion) — anciano dentro del Centro Pokémon de Pueblo Oromar (enseñanza única por partida)",cat:"Evento",type:"npc"},
             {id:"er-tm21",text:"MT21 Frustración (casa al suroeste; se entrega al mostrar un Pokémon con baja amistad)",cat:"MT",type:"npc"},
             {id:"er-tm27-pacifidlog",text:"MT27 Retribución (casa al suroeste; se entrega al mostrar un Pokémon con alta amistad)",cat:"MT",type:"npc"},
             {id:"er-corsola-intercambio",text:"Intercambio interno: Bagon por Horsea (NPC en Pueblo Oromar; lleva Carta Ola; exclusivo de Esmeralda)",cat:"Objeto Clave",type:"npc"},
-            {id:"er-pacifidlog-mirage-clue",text:"Anciano avisa sobre la posible aparición de Isla Espejismo (aparece/desaparece diariamente según número secreto)",cat:"Evento",type:"npc"}], mons:[{id:116,name:"Horsea",method:"Intercambio interno con NPC (entregas Bagon; lleva Carta Ola en Esmeralda)"}], extra:{trainer:"",tutor:"Explosión (Explosion) — Centro Pokémon",notes:"WikiDex (Esmeralda). Pueblo Oromar: intercambio Bagon → Horsea (Bellossom → Corsola era de Rubí/Zafiro), MT21 Frustración / MT27 Retribución por amistad, aviso Isla Espejismo."}},
+            {id:"er-pacifidlog-mirage-clue",text:"Anciano avisa sobre la posible aparición de Isla Espejismo (aparece/desaparece diariamente según número secreto)",cat:"Evento",type:"npc"}], mons:[{id:116,name:"Horsea",method:"Intercambio interno con NPC (entregas Bagon; lleva Carta Ola en Esmeralda)"},{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (60%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"}], extra:{trainer:"",tutor:"Explosión (Explosion) — Centro Pokémon",notes:"WikiDex (Esmeralda). Pueblo Oromar: intercambio Bagon → Horsea (Bellossom → Corsola era de Rubí/Zafiro), MT21 Frustración / MT27 Retribución por amistad, aviso Isla Espejismo."}},
 
       {id:"ruta-132-134", num:62, type:"Ruta", name:"Ruta 132", req:"Surf", progress:"Cap. 11", later:"Sí", items:[
             {id:"er-rare-candy-132",text:"Caramelo Raro (Ruta 132, en la misma isla donde se encuentra el Pescador)",cat:"Objeto",type:"visible"},
             {id:"er-proteina-132",text:"Proteína (Ruta 132, islote rodeado de corrientes)",cat:"Objeto",type:"visible"},
-            {id:"er-super-repel-132",text:"Superrepelente (Ruta 132, objeto oculto en banco de arena; Zahorí)",cat:"Objeto",type:"oculto"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (30%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (25%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"},{id:116,name:"Horsea",method:"Caña Buena (35%, Nv. 10-30) / Supercaña (35%, Nv. 25-35)"},{id:222,name:"Corsola",method:"Caña Buena (20%, Nv. 10-30)"}], extra:{trainer:"Nadadores / Pescadores",tutor:"",notes:"Ruta 132: corrientes rápidas desde Pueblo Oromar hacia Ruta 133."}},
+            {id:"er-super-repel-132",text:"Superrepelente (Ruta 132, objeto oculto en banco de arena; Zahorí)",cat:"Objeto",type:"oculto"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 30-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"},{id:116,name:"Horsea",method:"Supercaña (15%, Nv. 25-30)"}], extra:{trainer:"Nadadores / Pescadores",tutor:"",notes:"Ruta 132: corrientes rápidas desde Pueblo Oromar hacia Ruta 133."}},
 
       {id:"ruta-133", num:62.1, type:"Ruta", name:"Ruta 133", req:"Surf", progress:"Cap. 11", later:"Sí", items:[
             {id:"er-max-revivir-133",text:"Máximo Revivir (Ruta 133, islote norte)",cat:"Objeto",type:"visible"},
@@ -4108,13 +4176,13 @@
             {id:"er-perla-grande-133",text:"Perla Grande (Ruta 133, islote/corrientes; objeto visible)",cat:"Objeto",type:"visible"},
             {id:"er-trozo-estrella-133",text:"Trozo Estrella (Ruta 133, objeto oculto en banco de arena/islote; Zahorí)",cat:"Objeto",type:"oculto"},
             {id:"er-baya-higog-133",text:"Baya Higog (Ruta 133, islote central)",cat:"Baya",type:"visible"},
-            {id:"er-baya-ziuhela-133",text:"Baya Ziuela (Ruta 133, islote central)",cat:"Baya",type:"visible"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (30%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (25%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"},{id:116,name:"Horsea",method:"Caña Buena (35%, Nv. 10-30) / Supercaña (35%, Nv. 25-35)"},{id:222,name:"Corsola",method:"Caña Buena (20%, Nv. 10-30)"}], extra:{trainer:"Nadadores / Pescadores",tutor:"",notes:"Ruta 133: corrientes rápidas entre islotes."}},
+            {id:"er-baya-ziuhela-133",text:"Baya Ziuela (Ruta 133, islote central)",cat:"Baya",type:"visible"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 30-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"},{id:116,name:"Horsea",method:"Supercaña (15%, Nv. 25-30)"}], extra:{trainer:"Nadadores / Pescadores",tutor:"",notes:"Ruta 133: corrientes rápidas entre islotes."}},
 
       {id:"ruta-134", num:62.2, type:"Ruta", name:"Ruta 134 (corrientes marinas)", req:"Surf/Buceo", progress:"Cap. 11", later:"Sí", items:[
             {id:"er-carbos-134",text:"Carburante (Ruta 134, islote accesible desde corriente sur de Ruta 133)",cat:"Objeto",type:"visible"},
             {id:"er-parte-azul-134",text:"Parte Azul (Ruta 134, objeto oculto en banco de arena; Zahorí)",cat:"Objeto",type:"oculto"},
             {id:"er-caramelo-raro-134",text:"Caramelo Raro (Ruta 134, objeto oculto en banco de arena; Zahorí)",cat:"Objeto",type:"oculto"},
-            {id:"er-camara-sellada-acceso",text:"Acceso a Cámara Sellada (aguas profundas en el centro de las corrientes: usar Buceo y leer Braille; llevar Relicanth primero y Wailord último para abrir tumbas de los Regis)",cat:"Evento",type:"historia",req:"Buceo + Relicanth + Wailord"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (30%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (25%, Nv. 25-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"},{id:116,name:"Horsea",method:"Caña Buena (35%, Nv. 10-30) / Supercaña (30%, Nv. 25-35)"},{id:117,name:"Seadra",method:"Supercaña (5%, Nv. 30-35)"},{id:222,name:"Corsola",method:"Caña Buena (20%, Nv. 10-30)"}], extra:{trainer:"Nadadores / Pescadores",tutor:"",notes:"Ruta 134: corrientes marinas y acceso por Buceo a Cámara Sellada (puzle Relicanth/Wailord)."}},
+            {id:"er-camara-sellada-acceso",text:"Acceso a Cámara Sellada (aguas profundas en el centro de las corrientes: usar Buceo y leer Braille; llevar Relicanth primero y Wailord último para abrir tumbas de los Regis)",cat:"Evento",type:"historia",req:"Buceo + Relicanth + Wailord"}], mons:[{id:72,name:"Tentacool",method:"Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 30-45)"},{id:319,name:"Sharpedo",method:"Supercaña (40%, Nv. 30-35)"},{id:116,name:"Horsea",method:"Supercaña (15%, Nv. 25-30)"}], extra:{trainer:"Nadadores / Pescadores",tutor:"",notes:"Ruta 134: corrientes marinas y acceso por Buceo a Cámara Sellada (puzle Relicanth/Wailord)."}},
 
 {id:"calle-victoria", num:63, type:"Cueva", name:"Calle Victoria (Hoenn)", req:"MO Surf/Cascada/Fuerza", progress:"Cap. 12", later:"No", items:[
             {id:"er-max-repel-vr",text:"Máximo Repelente (S2, junto a las escaleras al lado de la cascada; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"},
@@ -4127,7 +4195,7 @@
             {id:"er-elixir-vr",text:"Elixir (S2, subiendo la cascada derecha, en tierra firme a la derecha; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"},
             {id:"er-max-revivir-vr",text:"Revivir Máximo (S2, zona final antes de salida; objeto visible)",cat:"Objeto",type:"visible"},
             {id:"er-full-restore-vr-oculto",text:"Restaurar Todo (S2; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"},
-            {id:"er-elixir-max-vr-oculto",text:"Elixir Máximo (S2; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"}], mons:[{id:42,name:"Golbat",method:"P1/S1/S2: Cueva (35%, Nv. 40-44) / Surf (100%, Nv. 25-40)"},{id:297,name:"Hariyama",method:"P1: Cueva (25%, Nv. 40-42) / S1: (10%, Nv. 40-42)"},{id:305,name:"Lairon",method:"P1/S1/S2: Cueva (25%, Nv. 40-44)"},{id:294,name:"Loudred",method:"P1: Cueva (5%, Nv. 40)"},{id:296,name:"Makuhita",method:"P1: Cueva (5%, Nv. 38)"},{id:293,name:"Whismur",method:"P1: Cueva (5%, Nv. 36)"},{id:41,name:"Zubat",method:"P1/S1/S2: Cueva (10%, Nv. 38-40)"},{id:304,name:"Aron",method:"S1: Cueva (5%, Nv. 36)"},{id:303,name:"Mawile",method:"S1/S2: Cueva (5%, Nv. 40-42) (Esmeralda)"},{id:302,name:"Sableye",method:"S1/S2: Cueva (10%, Nv. 40-44) (Esmeralda)"},{id:74,name:"Geodude",method:"S1: Golpe Roca (70%, Nv. 30-40)"},{id:75,name:"Graveler",method:"S1: Golpe Roca (30%, Nv. 30-40)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:118,name:"Goldeen",method:"Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:339,name:"Barboach",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (80%, Nv. 25-35)"},{id:340,name:"Whiscash",method:"Supercaña (20%, Nv. 30-45)"}], extra:{trainer:"Blasco (Wally): Altaria Nv.44, Delcatty Nv.43, Roselia Nv.44, Magneton Nv.41, Gardevoir Nv.45",tutor:"",notes:"WikiDex (Esmeralda). Desglose P1/S1/S2. En Esmeralda aparecen Sableye y Mawile; Meditite/Medicham NO aparecen en Esmeralda."}},
+            {id:"er-elixir-max-vr-oculto",text:"Elixir Máximo (S2; objeto oculto, Zahorí)",cat:"Objeto",type:"oculto"}], mons:[{id:42,name:"Golbat",method:"P1 (25%, Nv. 38-40) / S1 (35%, Nv. 38-42) / S2 (35%, Nv. 40-44) / Surf (100%, Nv. 25-40)"},{id:297,name:"Hariyama",method:"P1 (25%, Nv. 38-40) / S1 (35%, Nv. 38-42)"},{id:305,name:"Lairon",method:"P1 (10%, Nv. 40) / S1-S2 (25%, Nv. 40-44)"},{id:294,name:"Loudred",method:"P1 (10%, Nv. 40)"},{id:296,name:"Makuhita",method:"P1 (10%, Nv. 36)"},{id:41,name:"Zubat",method:"P1 (10%, Nv. 36)"},{id:304,name:"Aron",method:"P1 (5%, Nv. 36)"},{id:293,name:"Whismur",method:"P1 (5%, Nv. 36)"},{id:302,name:"Sableye",method:"S2 (35%, Nv. 40-44)"},{id:303,name:"Mawile",method:"S1 (5%, Nv. 38) / S2 (5%, Nv. 42-44) — único lugar salvaje en Esmeralda"},{id:75,name:"Graveler",method:"S1: Golpe Roca (70%, Nv. 30-40)"},{id:74,name:"Geodude",method:"S1: Golpe Roca (30%, Nv. 30-40)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:118,name:"Goldeen",method:"Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:339,name:"Barboach",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (80%, Nv. 25-35)"},{id:340,name:"Whiscash",method:"Supercaña (20%, Nv. 30-45)"}], extra:{trainer:"Blasco (Wally): Altaria Nv.44, Delcatty Nv.43, Roselia Nv.44, Magneton Nv.41, Gardevoir Nv.45",tutor:"",notes:"WikiDex (Esmeralda). Desglose P1/S1/S2. En Esmeralda aparecen Sableye (S2) y Mawile (S1/S2, única zona salvaje); Meditite/Medicham NO aparecen en Esmeralda."}},
 
         {id:"liga-hoenn", num:65, type:"Ciudad", name:"Liga Pokémon Hoenn / Ciudad Colosalia / Ever Grande", req:"Calle Victoria", progress:"Cap. 12", later:"No", items:[
             {id:"er-hoenn-elite4",text:"Derrotar al Alto Mando (Sixto, Fátima, Nívea, Dracón)",type:"historia",cat:"Evento"},
@@ -4135,7 +4203,7 @@
             {id:"er-hof-hoenn",text:"Registro en el Hall de la Fama (Liga Pokémon de Hoenn)",type:"historia",cat:"Evento"},
             {id:"er-postgame-ticket-barca",text:"Post-Liga: Ticket Barco (Norman en Villa Raíz)",cat:"Evento",type:"historia",req:"Superar Liga Pokémon"},
             {id:"er-postgame-lati-tv",text:"Post-Liga: elegir en TV color (Rojo=Latias errante Nv.40 / Azul=Latios errante Nv.40)",cat:"Evento",type:"historia",req:"Superar Liga Pokémon"},
-            {id:"er-postgame-desbloqueos",text:"Post-Liga desbloqueos: Beldum (casa Máximo), Gruta Desértica (Ditto+2.º fósil), Zona Safari Áreas 5-6, Cueva Marina/Terrena, Frente Batalla",cat:"Evento",type:"historia",req:"Superar Liga Pokémon"}], mons:[{id:72,name:"Tentacool",method:"Ever Grande/Colosalia: Surf (60%, Nv. 25-35) / Caña Vieja (30%, Nv. 5-10) / Caña Buena (20%, Nv. 10-30)"},{id:278,name:"Wingull",method:"Surf (30%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 25-45)"},{id:370,name:"Luvdisc",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 30-35)"},{id:222,name:"Corsola",method:"Supercaña (10%, Nv. 30-35)"}], extra:{trainer:"Alto Mando: Sixto (Siniestro, Nv.46-49), Fátima (Fantasma, Nv.48-51), Nívea (Hielo, Nv.50-53), Dracón (Dragón, Nv.52-55). Campeón: Plubio (Agua)",tutor:"",notes:"Ever Grande/Colosalia: surf/pesca disponibles. Tras Liga: Hall de la Fama + desbloqueos postgame."}},
+            {id:"er-postgame-desbloqueos",text:"Post-Liga desbloqueos: Beldum (casa Máximo), Gruta Desértica (Ditto+2.º fósil), Zona Safari Áreas 5-6, Cueva Marina/Terrena, Frente Batalla",cat:"Evento",type:"historia",req:"Superar Liga Pokémon"}], mons:[{id:72,name:"Tentacool",method:"Ever Grande/Colosalia: Surf (60%, Nv. 5-35) / Caña Vieja (30%, Nv. 5-10)"},{id:278,name:"Wingull",method:"Surf (35%, Nv. 10-30)"},{id:279,name:"Pelipper",method:"Surf (5%, Nv. 25-30)"},{id:129,name:"Magikarp",method:"Caña Vieja (70%, Nv. 5-10) / Caña Buena (60%, Nv. 10-30)"},{id:320,name:"Wailmer",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (45%, Nv. 30-45)"},{id:370,name:"Luvdisc",method:"Caña Buena (20%, Nv. 10-30) / Supercaña (40%, Nv. 30-35)"},{id:222,name:"Corsola",method:"Supercaña (15%, Nv. 30-35)"}], extra:{trainer:"Alto Mando: Sixto (Siniestro, Nv.46-49), Fátima (Fantasma, Nv.48-51), Nívea (Hielo, Nv.50-53), Dracón (Dragón, Nv.52-55). Campeón: Plubio (Agua)",tutor:"",notes:"Ever Grande/Colosalia: surf/pesca disponibles. Tras Liga: Hall de la Fama + desbloqueos postgame."}},
 
         {id:"cueva-taller", num:66, type:"Cueva", name:"Cueva Taller (Artisan Cave)", req:"Post-Liga / Frente Batalla", progress:"Postjuego", later:"Sí", items:[
             {id:"er-carbos-artisan",text:"Carburante (primer piso)",cat:"Objeto",type:"visible"},
@@ -4551,12 +4619,14 @@
           ? `Ver solo zonas con contenido exclusivo de Pokémon ${gd.edition}`
           : 'Ver solo zonas con contenido exclusivo de la edición activa';
       }
-      const emBtn = document.getElementById('btnEmeraldOnly');
-      if (emBtn) {
+      ['btnEmeraldOnly', 'btnEmeraldOnlyDex'].forEach(btnId => {
+        const emBtn = document.getElementById(btnId);
+        if (!emBtn) return;
         emBtn.style.display = isEmerald ? '' : 'none';
         emBtn.classList.toggle('btn-active', !!state.emeraldOnly);
         emBtn.setAttribute('aria-pressed', state.emeraldOnly ? 'true' : 'false');
-      }
+        emBtn.textContent = state.emeraldOnly ? '✓ Solo obtenibles en Esmeralda' : 'Solo obtenibles en Esmeralda';
+      });
       const dexModeBtn = document.getElementById('btnEmeraldDexMode');
       if (dexModeBtn) {
         dexModeBtn.style.display = isEmerald ? '' : 'none';
@@ -4634,7 +4704,7 @@
         dexState.value = Array.from(dexState.options).some(o=>o.value===prevState) ? prevState : 'all';
       }
       const zonesCountEl = document.getElementById('tabZonesCount');
-      if (zonesCountEl) zonesCountEl.textContent = String(LOCATIONS.length);
+      if (zonesCountEl) zonesCountEl.textContent = String(getActiveVisibleLocations().length);
       const dexCountEl = document.getElementById('tabDexCount');
       if (dexCountEl) dexCountEl.textContent = String(POKEDEX.length);
       const dexTabBtn = document.querySelector('[data-tab="dex"]');
@@ -5259,7 +5329,7 @@
         if (m.kantoCond && (state.kantoStarter || 'all') !== 'all' && m.kantoCond !== state.kantoStarter) return false;
         if (state.gen6Only && Number(m.id) < 650) return false;
         if (!isAllowedByActiveVersion(m.name, m.method, m.note, m.loc)) return false;
-        if (shouldHideByEmeraldOnly({text:((m && m.name)||'') + ' ' + ((m && m.method)||'') + ' ' + ((m && m.note)||''), type:'', cat:''})) return false;
+        if (shouldHideByEmeraldOnly({text:((m && m.name)||'') + ' ' + ((m && m.method)||'') + ' ' + ((m && m.note)||''), type:'', cat:''}, m.id)) return false;
         return true;
       });
     }
@@ -5324,7 +5394,7 @@
 
     function countOtherRoutesWithSpecies(speciesId, currentLocId) {
       let c = 0;
-      LOCATIONS.forEach(l => {
+      getActiveVisibleLocations().forEach(l => {
         if (l.id === currentLocId) return;
         if (getVisibleMons(l).some(m => Number(m.id) === Number(speciesId))) c++;
       });
@@ -5408,13 +5478,15 @@
         }
       }
 
-      const btnEm = document.getElementById('btnEmeraldOnly');
-      if (btnEm) {
+      ['btnEmeraldOnly', 'btnEmeraldOnlyDex'].forEach(btnId => {
+        const btnEm = document.getElementById(btnId);
+        if (!btnEm) return;
         const isEmerald = (activeGameId === 'emerald');
         btnEm.style.display = isEmerald ? '' : 'none';
         btnEm.classList.toggle('btn-active', !!state.emeraldOnly);
         btnEm.setAttribute('aria-pressed', state.emeraldOnly ? 'true' : 'false');
-      }
+        btnEm.textContent = state.emeraldOnly ? '✓ Solo obtenibles en Esmeralda' : 'Solo obtenibles en Esmeralda';
+      });
       const btnGen6 = document.getElementById('btnGen6Only');
       if (btnGen6) {
         btnGen6.classList.toggle('btn-active', !!state.gen6Only);
@@ -5429,7 +5501,7 @@
       const speciesCaught = (state && state.speciesCaught && typeof state.speciesCaught === 'object') ? state.speciesCaught : {};
       const livingDex = (state && state.livingDex && typeof state.livingDex === 'object') ? state.livingDex : {};
       const badgesState = (state && state.badges && typeof state.badges === 'object') ? state.badges : {};
-      const locs = Array.isArray(LOCATIONS) ? LOCATIONS : [];
+      const locs = getActiveVisibleLocations();
 
       locs.forEach(loc => {
         const p = getZoneProgress(loc);
@@ -5452,17 +5524,22 @@
       document.getElementById('statItemsVal').textContent = `${doneChecks} / ${totalChecks}`;
       document.getElementById('statItemsSub').textContent = `${pctItems}% de ítems y encuentros`;
       document.getElementById('statZonesVal').textContent = `${zonesDone} / ${locs.length}`;
+      const tabZonesCountEl = document.getElementById('tabZonesCount');
+      if (tabZonesCountEl) tabZonesCountEl.textContent = String(locs.length);
       const _gd = getGameData(activeGameId);
       document.getElementById('statZonesSub').textContent = `${pctZones}% de ${_gd.region} recorrido`;
 
-      const filteredDex = state.gen6Only ? POKEDEX.filter(p => p.gen6) : POKEDEX;
+      const isEmeraldGame = (activeGameId === 'emerald');
+      let filteredDex = state.gen6Only ? POKEDEX.filter(p => p.gen6) : POKEDEX;
+      if (isEmeraldGame && state.emeraldOnly) {
+        filteredDex = filteredDex.filter(p => getEmeraldSpeciesAvailability(p.id).obtainable);
+      }
       const caughtCount = filteredDex.filter(p => speciesCaught[p.id]).length;
       const livingCount = filteredDex.filter(p => livingDex[p.id]).length;
-      const isEmeraldGame = (activeGameId === 'emerald');
 
       document.getElementById('statDexVal').textContent = `${caughtCount} / ${filteredDex.length}`;
       document.getElementById('statDexSub').textContent = isEmeraldGame
-        ? `Registrados: ${caughtCount} / ${filteredDex.length}`
+        ? `Registrados: ${caughtCount} / ${filteredDex.length}${state.emeraldOnly ? ' (obtenibles)' : ''}`
         : `Living Dex: ${livingCount} / ${filteredDex.length}`;
       const tabDexCountEl = document.getElementById('tabDexCount');
       if (tabDexCountEl) tabDexCountEl.textContent = String(filteredDex.length);
@@ -5680,7 +5757,7 @@
       const speciesCaught = (state && state.speciesCaught && typeof state.speciesCaught === 'object') ? state.speciesCaught : {};
       const exclusiveView = !!(state && state.onlyExclusive) && !!getActiveVersionTag();
       const progressFor = (loc) => getZoneProgress(loc);
-      const locs = Array.isArray(LOCATIONS) ? LOCATIONS : [];
+      const locs = getActiveVisibleLocations();
 
       const list = locs.filter(loc => {
         try {
@@ -5713,6 +5790,14 @@
         }
       });
 
+      if (list.length === 0) {
+        const emptyHint = (activeGameId === 'emerald' && state.emeraldOnly && reqF === 'Evento')
+          ? 'Las islas de evento (Ticket Eón, Místico, Aurora y Mapa Viejo) están ocultas porque tienes activo «Solo obtenibles en Esmeralda». Desactívalo para verlas.'
+          : 'No hay zonas que coincidan con los filtros actuales.';
+        grid.innerHTML = `<div class="pending-empty" style="grid-column:1/-1;">${emptyHint}</div>`;
+        return;
+      }
+
       grid.innerHTML = list.map(loc => {
         try {
         const p = progressFor(loc);
@@ -5721,13 +5806,15 @@
         const doneCount = Number(p.doneCount) || 0;
         const pct = Math.round((doneCount / totalCount) * 100);
         const vMonsRaw = exclusiveView ? getExclusiveMons(loc) : getVisibleMons(loc);
-        const vMons = (Array.isArray(vMonsRaw) ? vMonsRaw : []).filter(m => !shouldHideByEmeraldOnly({text:((m && m.name)||'')+' '+((m && m.method)||'')+' '+((m && m.note)||''), type:'', cat:''}));
+        const vMons = (Array.isArray(vMonsRaw) ? vMonsRaw : []).filter(m => !shouldHideByEmeraldOnly({text:((m && m.name)||'')+' '+((m && m.method)||'')+' '+((m && m.note)||''), type:'', cat:''}, m && m.id));
         const exCount = (getExclusiveItems(loc) || []).length + (getExclusiveMons(loc) || []).length;
+        const isEmEventZone = (activeGameId === 'emerald' && isEmeraldEventZone(loc));
 
         let mainStatusHtml = `<span class="status-pill">Pendiente</span>`;
         if (p.isComplete) mainStatusHtml = `<span class="status-pill done">Completada</span>`;
         else if (isLater) mainStatusHtml = `<span class="status-pill later">Más tarde</span>`;
         const exclusivePill = exCount > 0 ? `<span class="status-pill exclusive">${exCount} elemento${exCount === 1 ? '' : 's'}</span>` : '';
+        const eventZonePill = isEmEventZone ? `<span class="req-badge tag-evento route-event-pill" title="Zona solo accesible mediante Ticket / Evento externo de Nintendo">No en Esmeralda · Solo Evento</span>` : '';
 
         let monsHtml = '';
         if (vMons.length === 0) {
@@ -5745,9 +5832,14 @@
             const mid = Number(m && m.id);
             const caught = !!speciesCaught[mid];
             const mname = (m && m.name) || '???';
-            return `<span class="poke-chip ${caught ? 'caught' : ''}">
+            const avail = (activeGameId === 'emerald') ? getEmeraldSpeciesAvailability(mid) : { obtainable: true };
+            const mTags = (activeGameId === 'emerald') ? getItemSpecialTags({ text: `${mname} ${m.method || ''} ${m.note || ''}`, type: '', cat: '' }).filter(t => t !== 'oculto') : [];
+            const isUnavail = (activeGameId === 'emerald') && (!avail.obtainable || mTags.length > 0);
+            const unavailTip = !avail.obtainable ? avail.label : (mTags.length ? specialTagLabel(mTags[0]) : '');
+            const unavailShort = !avail.obtainable ? avail.shortLabel : (mTags[0] === 'evento' ? 'Evento' : 'R/Z');
+            return `<span class="poke-chip ${caught ? 'caught' : ''} ${isUnavail ? 'unavail' : ''}"${unavailTip ? ` title="${escapeHtml(mname + ' — ' + unavailTip)}"` : ''}>
               <img src="${spriteUrl(mid)}" alt="${mname}" loading="lazy" onerror="this.onerror=null;this.src=fallbackSprite(${mid});" />
-              ${mname}${caught ? ' ✓' : ''}
+              ${mname}${caught ? ' ✓' : ''}${isUnavail ? `<span class="unavail-mark">· ${escapeHtml(unavailShort)}</span>` : ''}
             </span>`;
           }).join('');
                     const hiddenCount = vMons.length - shown.length;
@@ -5757,6 +5849,7 @@
         }
 
         const zm = getZoneTypeMeta(loc);
+        const badgeRowHtml = (exclusivePill || eventZonePill) ? `<div class="route-exclusive-row">${eventZonePill}${exclusivePill}</div>` : '';
         return `
           <article class="route-card ${p.isComplete ? 'done' : ''}">
             <div class="route-head">
@@ -5765,7 +5858,7 @@
               </div>
               <div class="route-head-right">${mainStatusHtml}</div>
             </div>
-            ${exclusivePill ? `<div class="route-exclusive-row">${exclusivePill}</div>` : ''}
+            ${badgeRowHtml}
             <div class="route-meta">
               <span class="zone-kind kind-${zm.key}">${zm.icon}${zm.label}</span>
               <div class="route-req" title="Requisito: ${escapeHtml(loc.req || '—')}">Req.: <strong>${escapeHtml(loc.req || '—')}</strong></div>
@@ -5990,13 +6083,34 @@
       373: 'Evolución de Shelgon (Nv. 50)',
       374: 'Regalo en casa de Máximo Peñas (Ciudad Algaria, Post-Liga)',
       375: 'Evolución de Beldum (Nv. 20)',
-      376: 'Evolución de Metang (Nv. 45)'
+      376: 'Evolución de Metang (Nv. 45)',
+      // Evoluciones Kanto/Johto obtenibles nativamente en Pokémon Esmeralda (Safari Ext., Frente Batalla, Regalo Abedul)
+      53: 'Evolución de Meowth (Nv. 28 · Meowth por intercambio interno en Frente Batalla)',
+      152: 'Regalo del Prof. Abedul al completar la Pokédex de Hoenn (200)',
+      153: 'Evolución de Chikorita (Nv. 16)',
+      154: 'Evolución de Bayleef (Nv. 32)',
+      155: 'Regalo del Prof. Abedul al completar la Pokédex de Hoenn (200)',
+      156: 'Evolución de Cyndaquil (Nv. 14)',
+      157: 'Evolución de Quilava (Nv. 36)',
+      158: 'Regalo del Prof. Abedul al completar la Pokédex de Hoenn (200)',
+      159: 'Evolución de Totodile (Nv. 18)',
+      160: 'Evolución de Croconaw (Nv. 30)',
+      164: 'Evolución de Hoothoot (Nv. 20 · Zona Safari Ext.)',
+      166: 'Evolución de Ledyba (Nv. 18 · Zona Safari Ext.)',
+      168: 'Evolución de Spinarak (Nv. 22 · Zona Safari Ext.)',
+      180: 'Evolución de Mareep (Nv. 15 · Zona Safari Ext.)',
+      181: 'Evolución de Flaaffy (Nv. 30 · Zona Safari Ext.)',
+      192: 'Evolución de Sunkern (Piedra Solar · Zona Safari Ext.)',
+      205: 'Evolución de Pineco (Nv. 31 · Zona Safari Ext.)',
+      210: 'Evolución de Snubbull (Nv. 23 · Zona Safari Ext.)',
+      217: 'Evolución de Teddiursa (Nv. 30 · Zona Safari Ext.)',
+      229: 'Evolución de Houndour (Nv. 24 · Zona Safari Ext.)'
     };
 
     function getSpeciesRoutes(speciesId) {
       const sid = Number(speciesId);
       const out = [];
-      for (const loc of (LOCATIONS || [])) {
+      for (const loc of getActiveVisibleLocations()) {
         if (getVisibleMons(loc).some(m => Number(m.id) === sid)) {
           out.push(loc);
         }
@@ -6049,6 +6163,9 @@
       }
 
       let html = '';
+      if (isEmeraldGame && isEmeraldEventZone(loc)) {
+        html += `<div class="modal-event-banner">${UI_ICONS.info}<span>Zona de evento externo (no accesible en una partida normal de Pokémon Esmeralda sin Ticket / Regalo Misterioso).</span></div>`;
+      }
       if (viewNote) {
         html += `
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 2px 0 2px;">
@@ -6093,7 +6210,7 @@
             <span>Pokémon de la zona</span>
             <span class="subcat-count">${doneMonsCount} / ${vMons.length}</span>
           </div>`;
-        const visibleMonsFiltered = visibleMons.filter(m => !shouldHideByEmeraldOnly({text: (m.name||'') + ' ' + (m.method||'') + ' ' + (m.note||''), type: '', cat: ''}));
+        const visibleMonsFiltered = visibleMons.filter(m => !shouldHideByEmeraldOnly({text: (m.name||'') + ' ' + (m.method||'') + ' ' + (m.note||''), type: '', cat: ''}, m.id));
         if (visibleMonsFiltered.length === 0) {
           html += `<div class="empty-note">${hideCompletedInModal ? 'No hay Pokémon pendientes en esta zona.' : (visibleMons.length ? 'No hay Pokémon visibles con este filtro.' : 'Sin Pokémon visibles.')}</div>`;
         } else {
@@ -6105,14 +6222,28 @@
             const mTypeHtml = mTypes.length
               ? `<span class="modal-mon-types">${mTypes.map(t => `<span class="type-badge dex-type" style="background:${TYPE_COLORS[t] || '#e2e8f0'}">${t}</span>`).join('')}</span>`
               : '';
+            let availBadgeHtml = '';
+            let availBorderCls = '';
+            if (isEmeraldGame) {
+              const avail = getEmeraldSpeciesAvailability(m.id);
+              const mTags = getItemSpecialTags({ text: `${m.name || ''} ${m.method || ''} ${m.note || ''}`, type: '', cat: '' }).filter(t => t !== 'oculto');
+              if (!avail.obtainable) {
+                availBadgeHtml = `<span class="req-badge tag-${avail.tag}">${escapeHtml(avail.label)}</span>`;
+                availBorderCls = ` tag-border-${avail.tag}`;
+              } else if (mTags.length > 0) {
+                availBadgeHtml = mTags.map(t => `<span class="req-badge tag-${t}">${escapeHtml(specialTagLabel(t))}</span>`).join('');
+                availBorderCls = ` tag-border-${mTags[0]}`;
+              }
+            }
             return `
-              <label class="check-item ${caught ? 'checked' : ''}">
+              <label class="check-item ${caught ? 'checked' : ''}${availBorderCls}">
                 <input type="checkbox" data-mon-id="${m.id}" ${caught ? 'checked' : ''} />
                 <span class="mon-sprite-box"><img src="${spriteUrl(m.id)}" alt="${escapeHtml(m.name)}" loading="lazy" onerror="this.onerror=function(){this.onerror=null;this.src=fallbackSprite(${m.id});};this.src=spriteFallbackUrl(${m.id});" /></span>
                 <div class="check-item-text">
                   <div class="item-top">
                     <span class="item-name">${escapeHtml(m.name)}</span>
                     ${mTypeHtml}
+                    ${availBadgeHtml}
                     ${extra > 0 ? `<span class="routes-pill">+${extra} rutas</span>` : ''}
                     <a class="wikidex-mini" href="${wikiHref}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" title="Ver ${escapeHtml(m.name)} en WikiDex">WikiDex ${UI_ICONS.ext}</a>
                   </div>
@@ -6205,11 +6336,12 @@
 
       const btnLater = document.getElementById('btnToggleLaterModal');
       if (btnLater) btnLater.innerHTML = `${UI_ICONS.bookmark} ${state.zonesLater[loc.id] ? 'Quitar Más tarde' : 'Marcar Más tarde'}`;
-      const locIdx = LOCATIONS.findIndex(l => l.id === loc.id);
+      const visibleLocs = getActiveVisibleLocations();
+      const locIdx = visibleLocs.findIndex(l => l.id === loc.id);
       const btnPrev = document.getElementById('btnPrevLoc');
       const btnNext = document.getElementById('btnNextLoc');
       if (btnPrev) btnPrev.disabled = (locIdx <= 0);
-      if (btnNext) btnNext.disabled = (locIdx < 0 || locIdx >= LOCATIONS.length - 1);
+      if (btnNext) btnNext.disabled = (locIdx < 0 || locIdx >= visibleLocs.length - 1);
       const btnHide = document.getElementById('btnToggleHideDone');
       if (btnHide) {
         btnHide.textContent = hideCompletedInModal ? 'Mostrar completados' : 'Ocultar completados';
@@ -6266,15 +6398,7 @@
       const isEmeraldDex = (activeGameId === 'emerald');
       const emeraldMonBlocked = (p) => {
         if (!isEmeraldDex || !state.emeraldOnly) return false;
-        const loc = String((p && p.loc) || '').toLowerCase();
-        if (!loc) return false;
-        const blockedPhrases = ['intercambio desde rubí/zafiro', 'intercambio desde rubi/zafiro', 'no salvaje en esmeralda', 'intercambio desde rojo fuego', 'intercambio desde verde hoja', 'intercambio rf/vh', 'intercambio desde colosseum', 'intercambio desde xd', 'no obtenible en esmeralda', 'evento (ticket', 'evento ticket', 'solo por evento', 'evento regalo misterioso', 'evento de nintendo', 'evento externo'];
-        if (blockedPhrases.some(ph => loc.includes(ph))) return true;
-        // explicit unobtainable event legendaries
-        if (/(^|\W)(mew|celebi|jirachi|deoxys|lugia|ho-oh)(\W|$)/i.test(String(p.name||'')) && loc.includes('evento')) return true;
-        // Generic national-only entries: Kanto/Johto mons not obtainable in Emerald unless loc was updated to a specific Emerald location.
-        if ((loc === 'pokédex nacional' || loc === 'pokedex nacional') && /^(kanto|johto)$/i.test(String(p.sub||''))) return true;
-        return false;
+        return !getEmeraldSpeciesAvailability(p && p.id).obtainable;
       };
       const list = POKEDEX.filter(p => {
         if (state.gen6Only && !p.gen6) return false;
@@ -6286,7 +6410,8 @@
         if (stF === 'caught' && !caught) return false;
         if (stF === 'living' && !living) return false;
         if (q) {
-          const hay = `${p.kDex || ''} #${p.id} ${p.name} ${p.sub || ''} ${dexLocLabel(p)}`.toLowerCase();
+          const availQ = isEmeraldDex ? getEmeraldSpeciesAvailability(p.id).label : '';
+          const hay = `${p.kDex || ''} #${p.id} ${p.name} ${p.sub || ''} ${dexLocLabel(p)} ${availQ}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -6301,6 +6426,10 @@
         const living = !!(pid && state.livingDex[pid]);
         const locLabel = dexLocLabel(p || {});
         const filled = isEmeraldDex ? caught : living;
+        const avail = isEmeraldDex ? getEmeraldSpeciesAvailability(pid) : { obtainable: true, tag: '', label: '' };
+        const availBadgeHtml = (!avail.obtainable && avail.label)
+          ? `<div class="dex-avail-row"><span class="req-badge tag-${avail.tag}">${escapeHtml(avail.label)}</span></div>`
+          : '';
         const routes = getSpeciesRoutes(pid);
         const routeChipsHtml = routes.length
           ? `<div class="dex-routes">${routes.slice(0, 3).map(r => {
@@ -6315,7 +6444,7 @@
           ? `<div class="dex-types">${pTypes.map(t => `<span class="type-badge dex-type" style="background:${TYPE_COLORS[t] || '#e2e8f0'}">${t}</span>`).join('')}</div>`
           : '';
         return `
-          <div class="dex-card ${filled ? 'living' : ''}">
+          <div class="dex-card ${filled ? 'living' : ''} ${!avail.obtainable ? 'unavail' : ''}">
             <div class="dex-top">
               <div class="dex-sprite-wrap" style="--type-tint:${primaryTint}">
                 <img src="${spriteUrl(pid)}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.onerror=null;this.src=fallbackSprite(${pid});" />
@@ -6323,6 +6452,7 @@
               <div class="dex-info">
                 <div class="dex-name" title="${escapeHtml(dexCode)} ${escapeHtml(name)}"><span class="dex-code">${escapeHtml(dexCode)}</span>${escapeHtml(name)}</div>
                 ${typesHtml}
+                ${availBadgeHtml}
                 <div class="dex-sub" title="${escapeHtml(sub)} · ${escapeHtml(locLabel)}">${escapeHtml(sub)} · ${escapeHtml(locLabel)}</div>
                 ${routeChipsHtml}
               </div>
@@ -6341,10 +6471,13 @@
 
     function renderBoxes() {
       const grid = document.getElementById('pcGrid');
-      const list = state.gen6Only ? POKEDEX.filter(p => p.gen6) : POKEDEX;
+      const isEmeraldDex = (activeGameId === 'emerald');
+      let list = state.gen6Only ? POKEDEX.filter(p => p.gen6) : POKEDEX;
+      if (isEmeraldDex && state.emeraldOnly) {
+        list = list.filter(p => getEmeraldSpeciesAvailability(p.id).obtainable);
+      }
       const boxSize = 30;
       const totalBoxes = Math.ceil(list.length / boxSize);
-      const isEmeraldDex = (activeGameId === 'emerald');
       let html = '';
 
       for (let b = 0; b < totalBoxes; b++) {
@@ -6363,9 +6496,11 @@
             <div class="pc-slots">
               ${slice.map(p => {
                 const filled = isEmeraldDex ? !!state.speciesCaught[p.id] : !!state.livingDex[p.id];
+                const avail = isEmeraldDex ? getEmeraldSpeciesAvailability(p.id) : { obtainable: true, label: '' };
+                const availSuffix = (!avail.obtainable && avail.label) ? ` [${avail.label}]` : '';
                 return `
-                  <div class="pc-slot ${filled ? 'filled' : ''}" data-box-id="${p.id}" title="${p.kDex || ('#'+p.id)} #${p.id} ${p.name} - ${dexLocLabel(p)}">
-                    <img src="${spriteUrl(p.id)}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src=fallbackSprite(${p.id});" />
+                  <div class="pc-slot ${filled ? 'filled' : ''} ${!avail.obtainable ? 'unavail' : ''}" data-box-id="${p.id}" title="${escapeHtml((p.kDex || ('#'+p.id)) + ' #' + p.id + ' ' + p.name + ' - ' + dexLocLabel(p) + availSuffix)}">
+                    <img src="${spriteUrl(p.id)}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.onerror=null;this.src=fallbackSprite(${p.id});" />
                   </div>
                 `;
               }).join('')}
@@ -6468,7 +6603,7 @@
       let totalPending = 0;
       const blocks = [];
 
-      LOCATIONS.forEach(loc => {
+      getActiveVisibleLocations().forEach(loc => {
         const vItems = getListedItems(loc);
         const vMons = getListedMons(loc);
         const pendingItems = vItems.filter(it => !isItemDone(it));
@@ -6488,12 +6623,13 @@
 
         if (showItems.length === 0 && showMons.length === 0) return;
         totalPending += showItems.length + showMons.length;
+        const isEmEvent = (activeGameId === 'emerald' && isEmeraldEventZone(loc));
 
         blocks.push(`
           <div class="pending-route">
             <div class="pending-route-head">
               <div style="min-width:0;flex:1;">
-                <div class="pending-route-title"><span class="route-num">#${loc.num}</span> ${loc.name}</div>
+                <div class="pending-route-title"><span class="route-num">#${loc.num}</span> ${loc.name}${isEmEvent ? ' <span class="req-badge tag-evento">No en Esmeralda · Solo Evento</span>' : ''}</div>
                 <div class="pending-route-meta">Requisito: ${loc.req} · Pendientes aquí: ${showItems.length + showMons.length}</div>
               </div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -6503,23 +6639,29 @@
             </div>
             <div class="pending-items">
               ${showItems.length ? `<div class="pending-section-label">Objetos (${showItems.length})</div>` : ''}
-              ${showItems.map(it => `
+              ${showItems.map(it => {
+                const pTags = (activeGameId === 'emerald') ? getItemSpecialTags(it).filter(t => t !== 'oculto') : [];
+                const pBadge = pTags.map(t => `<span class="req-badge tag-${t}">${escapeHtml(specialTagLabel(t))}</span>`).join(' ');
+                return `
                 <label class="check-item">
                   <input type="checkbox" data-pending-item="${it.id}" data-pending-loc="${loc.id}" />
-                  <span class="item-text">${formatChecklistItemHTML(it.text)}</span>
-                </label>
-              `).join('')}
+                  <span class="item-text">${formatChecklistItemHTML(it.text)} ${pBadge}</span>
+                </label>`;
+              }).join('')}
               ${showMons.length ? `<div class="pending-section-label">Pokémon (${showMons.length})</div>` : ''}
-              ${showMons.map(m => `
+              ${showMons.map(m => {
+                const avail = (activeGameId === 'emerald') ? getEmeraldSpeciesAvailability(m.id) : { obtainable: true };
+                const mBadge = !avail.obtainable ? ` <span class="req-badge tag-${avail.tag}">${escapeHtml(avail.label)}</span>` : '';
+                return `
                 <label class="check-item">
                   <input type="checkbox" data-pending-mon="${m.id}" data-pending-loc="${loc.id}" />
-                  <span class="mon-sprite-box"><img src="${spriteUrl(m.id)}" alt="${m.name}" loading="lazy" onerror="this.onerror=function(){this.onerror=null;this.src=fallbackSprite(${m.id});};this.src=spriteFallbackUrl(${m.id});" /></span>
+                  <span class="mon-sprite-box"><img src="${spriteUrl(m.id)}" alt="${escapeHtml(m.name)}" loading="lazy" onerror="this.onerror=function(){this.onerror=null;this.src=fallbackSprite(${m.id});};this.src=spriteFallbackUrl(${m.id});" /></span>
                   <div class="check-item-text">
-                    <div class="item-text"><strong>${m.name}</strong></div>
-                    <div class="item-sub">${m.method}</div>
+                    <div class="item-text"><strong>${escapeHtml(m.name)}</strong>${mBadge}</div>
+                    <div class="item-sub">${escapeHtml(m.method)}</div>
                   </div>
-                </label>
-              `).join('')}
+                </label>`;
+              }).join('')}
             </div>
           </div>
         `);
@@ -6578,12 +6720,15 @@
       renderAll();
     };
 
-    const btnEmeraldOnly = document.getElementById('btnEmeraldOnly');
-    if (btnEmeraldOnly) btnEmeraldOnly.onclick = () => {
+    const toggleEmeraldOnly = () => {
       state.emeraldOnly = !state.emeraldOnly;
       saveState();
       renderAll();
     };
+    ['btnEmeraldOnly', 'btnEmeraldOnlyDex'].forEach(btnId => {
+      const btn = document.getElementById(btnId);
+      if (btn) btn.onclick = toggleEmeraldOnly;
+    });
     const btnEmeraldDexMode = document.getElementById('btnEmeraldDexMode');
     if (btnEmeraldDexMode) btnEmeraldDexMode.onclick = () => {
       state.emeraldDexMode = (state.emeraldDexMode === 'national') ? 'regional' : 'national';
@@ -6665,13 +6810,15 @@
     });
 
     document.getElementById('btnPrevLoc').onclick = () => {
-      const idx = LOCATIONS.findIndex(l => l.id === currentModalLocId);
-      if (idx > 0) openLocationModal(LOCATIONS[idx - 1].id);
+      const vis = getActiveVisibleLocations();
+      const idx = vis.findIndex(l => l.id === currentModalLocId);
+      if (idx > 0) openLocationModal(vis[idx - 1].id);
     };
 
     document.getElementById('btnNextLoc').onclick = () => {
-      const idx = LOCATIONS.findIndex(l => l.id === currentModalLocId);
-      if (idx >= 0 && idx < LOCATIONS.length - 1) openLocationModal(LOCATIONS[idx + 1].id);
+      const vis = getActiveVisibleLocations();
+      const idx = vis.findIndex(l => l.id === currentModalLocId);
+      if (idx >= 0 && idx < vis.length - 1) openLocationModal(vis[idx + 1].id);
     };
 
     document.getElementById('btnToggleLaterModal').onclick = () => {
