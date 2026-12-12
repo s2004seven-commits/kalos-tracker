@@ -1,8 +1,8 @@
-const CACHE_NAME = 'poketracker-pwa-v2';
+const CACHE_NAME = 'poketracker-pwa-v3';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './manifest.webmanifest',
+  './manifest.webmanifest?v=2',
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
