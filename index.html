@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kalos 100% Tracker — Pokémon X</title>
+  <title>PokéTracker</title>
+  <meta name="theme-color" content="#059669" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="PokéTracker" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -113,8 +120,10 @@
       border: 1px solid var(--border);
       box-shadow: var(--shadow-sm);
       flex: 0 0 auto;
+      overflow: hidden;
     }
     .brand-icon svg { width: 24px; height: 24px; display: block; }
+    .brand-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .brand-text { min-width: 0; }
     .brand-title {
       margin: 0;
@@ -2197,7 +2206,8 @@
       <div class="topbar-main">
         <div class="brand">
           <span class="brand-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <img src="icon-192.png" alt="" width="40" height="40" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+            <svg style="display:none;" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <circle cx="12" cy="12" r="9.4" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
               <path d="M2.9 12a9.1 9.1 0 0 1 18.2 0H2.9Z" fill="#EF4444"/>
               <path d="M2.6 12h18.8" stroke="#0F172A" stroke-width="1.5" stroke-linecap="round"/>
@@ -2205,7 +2215,7 @@
             </svg>
           </span>
           <div class="brand-text">
-            <h1 class="brand-title" id="appTitle">Pokémon X · Guía Maestra 100%</h1>
+            <h1 class="brand-title" id="appTitle">PokéTracker</h1>
             <div class="brand-sub">
               <span id="brandSub">Kalos Living Dex · Rutas, Objetos y MTs</span>
               <span class="brand-pill" id="gameBadge">Gen VI · 457 Pokémon</span>
@@ -4614,10 +4624,10 @@
       const isEmerald = (activeGameId === 'emerald');
       const emeraldNat = isEmerald && state && state.emeraldDexMode === 'national';
       const dexLabel = isEmerald ? (emeraldNat ? 'Pokédex Nacional (Gen 3)' : 'Pokédex Regional Hoenn') : ('Pokédex ' + gd.region);
-      if (title) title.textContent = gd.badge + ' · Guía Maestra 100%';
+      if (title) title.textContent = 'PokéTracker · ' + gd.badge;
       if (brandSub) brandSub.textContent = isEmerald ? (gd.region + ' · ' + dexLabel + ' · Rutas, Objetos y MTs') : (gd.region + ' Living Dex · Rutas, Objetos y MTs');
       if (badge) badge.textContent = genLabel + ' · ' + POKEDEX.length + ' Pokémon';
-      document.title = gd.badge + ' · Guía Maestra 100%';
+      document.title = 'PokéTracker';
       const statDexLabel = document.getElementById('statDexLabel');
       if (statDexLabel) statDexLabel.textContent = dexLabel;
       const gen6Btn = document.getElementById('btnGen6Only');
